@@ -36,16 +36,20 @@ FAKE = textwrap.dedent("""
     slots = json.loads(Path(args[args.index("--filter_data") + 1]).read_text(encoding="utf-8"))
     if any(s["Offset"] == 999 for s in slots):      # a superseded slot read as well (no filter applied)
         slots = slots + [dict(slots[0], Offset=777)]
+    # 555 holds no asset (the update's empty bundles); 556 and 557 are dropped from a batch but read on their
+    # own, 557 giving a serialized file without an asset entry
+    slots = [s for s in slots if s["Offset"] != 555 and not (s["Offset"] in (556, 557) and len(slots) > 1)]
     if len(slots) > 3:
         print("System.OutOfMemoryException"); sys.exit(1)
     (target / "cab_map").mkdir(parents=True, exist_ok=True)
     root = source.parent.parent
     entries = {{f"cab-{{source.stem}}-{{s['Offset']}}": CabEntry(f"CAB-{{source.stem}}-{{s['Offset']}}", root, source, s["Offset"], ())
                for s in slots}}
-    write_cabmap(target / "cab_map" / "current_shard.bin", root, entries)
+    name = args[args.index("--map_name") + 1]
+    write_cabmap(target / "cab_map" / f"{{name}}.bin", root, entries)
     assets = [dict(Source=str(source), Offset=s["Offset"], Container=f"assets/{{source.stem}}/{{s['Offset']}}.prefab",
-                   Name="x", PathID=1, Type="GameObject") for s in slots]
-    (target / "current_shard.json").write_text(json.dumps(dict(GameType="ArknightsEndfield", AssetEntries=assets)),
+                   Name="x", PathID=1, Type="GameObject") for s in slots if s["Offset"] != 557]
+    (target / f"{{name}}.json").write_text(json.dumps(dict(GameType="ArknightsEndfield", AssetEntries=assets)),
                                                encoding="utf-8")
     print("0 collisions found")
 """)
@@ -85,7 +89,7 @@ def test_the_maps_are_made_in_batches_halved_when_out_of_memory_and_read_back(in
     assert {p: p.stat().st_mtime_ns for p in receipts} == receipts
 
 
-def test_a_batch_whose_map_holds_other_slots_or_a_changed_chunk_is_refused(install, tmp_path):
+def test_a_batch_whose_map_holds_other_slots_or_a_changed_chunk_is_refused_and_an_empty_slot_is_said(install, tmp_path):
     game, exe = install
     work = tmp_path / "work"
     work.mkdir()
@@ -98,6 +102,12 @@ def test_a_batch_whose_map_holds_other_slots_or_a_changed_chunk_is_refused(insta
     wrong = dict(small, offsets=[0, 999])
     with pytest.raises(MB.MapBuildError, match="other slots"):
         MB.run_shard(exe, wrong, work, {"index_sha256": "x", "cli_sha256": "y"})
+    for dropped in (556, 557):
+        with pytest.raises(MB.MapBuildError, match=rf"unread \[{dropped}\]"):
+            MB.run_shard(exe, dict(small, offsets=[0, dropped]), work, {"index_sha256": "x", "cli_sha256": "y"})
+    assert MB.run_shard(exe, dict(small, offsets=[0, 555]), work, {"index_sha256": "x", "cli_sha256": "y"}) == "verified"
+    receipt = json.loads((work / "shards" / small["key"] / "receipt.json").read_text(encoding="utf-8"))
+    assert receipt["no_assets"] == [555] and receipt["cabs"] == 1
     Path(small["absolutePath"]).write_bytes(b"changed" * 50)
     with pytest.raises(MB.MapBuildError, match="size|MD5"):
         MB.run_shard(exe, small, work, {"index_sha256": "x", "cli_sha256": "y"})
@@ -120,3 +130,25 @@ def test_added_asset_types_rebuild_cached_maps(install, tmp_path, monkeypatch):
     monkeypatch.setattr(MB, "TYPES", current)
     assert MB.run_shard(exe, task, work, identity) == "verified"
     assert MB.run_shard(exe, task, work, identity) == "kept"
+
+
+def test_a_chunk_that_is_not_what_the_index_says_is_left_out_whole_and_listed(install, tmp_path, monkeypatch):
+    game, exe = install
+    read = MB.read_index
+
+    def stale_a(index):
+        rows = read(index)
+        for row in rows:
+            if row["fileName"] == "a.chk":
+                row["contentMd5"] = "00" * 16
+        return rows
+
+    monkeypatch.setattr(MB, "read_index", stale_a)
+    log = []
+    summary = MB.build(exe, game, tmp_path / "work", tmp_path / "meta", log.append)
+    assert summary["slots"] == 5 and [Path(p).name for p in summary["chunks_left_out"]] == ["a.chk"]
+    assert next(iter(summary["chunks_left_out"].values()))["slots"] == 2 and any("a.chk" in line for line in log)
+    cabs = CabIndex.load(sources_from_export(exe, tmp_path / "meta").cab_maps)
+    assert len(cabs) == 5
+    with pytest.raises(LookupError):
+        cabs.entry("CAB-a-0")
