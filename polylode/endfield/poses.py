@@ -144,7 +144,12 @@ def add(document_path: Path, scene: RS.Scene, nodes: dict, extra: dict, fetch=No
 def add_expressions(document, arrays, skeleton, bones, extra, fetch=None, log=print) -> int:
     """The model's authored face/ear controls and shared expression presets on its own rig."""
     from . import morph
-    configs = morph.for_actor(extra)
+    try:
+        configs = morph.for_actor(extra)
+    except morph.MorphError as exc:
+        log(f"臉部控制的來源模型無法確定：{exc}；不寫表情")
+        document["expression_failure"] = str(exc)
+        return 0
     emotions, presets = morph.emotions(), morph.poses()
     if (not configs or not emotions or not presets) and fetch is not None and extra.get("model"):
         log("讀取角色的表情與臉部控制")

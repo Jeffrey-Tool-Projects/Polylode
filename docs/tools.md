@@ -64,7 +64,7 @@
 - 角色著色（`extractor/character_styles.py`、`CharacterMaterial.qml`、`character.frag`）：預覽與模型檢視器可選攝影棚、終末地、少女前線 2 或鳴潮。三款遊戲分別使用來源程式的漫反射／色階／高光公式；原始材質參數與查表貼圖隨 GLB 保存，切換模型後保留選定模式。這是角色著色的預覽改編，不包含完整遊戲場景後製、投影與眼睛／頭髮專用效果。
 - Blender 著色輸出（`extractor/shader_export.py`、`blender_shader.py`）：預設勾選「一併輸出 Blender 角色著色」。每個模型另有 `<名稱>.shaders/`，包含完整 GLB、相對路徑貼圖、材質對應表、著色器原始碼與獨立 Blender 建置腳本；設定 Blender 後會在背景建立並讀回 `<名稱>.shaded.blend`，貼圖和可編輯節點都封裝於檔內。原本 `.blend` 保留原有眼睛分層等結構。未設定 Blender 時保留完整資料包並明示尚未建立著色版；資料夾中的 README 提供重建命令。預覽不執行這個額外匯出。
 - 找安裝（§7.1454，`extractor/locate.py`）：每個來源的安裝欄位有 `PathSpec.marker`（鳴潮 `Client/Content/Paks`、GF2 `GF2_Exilium_Data`、終末地 `Endfield_Data/StreamingAssets/VFS`）；`sources.require` 從填的資料夾往上（到特徵的層數）或往下三層找唯一一份，有好幾份就報錯不挑。掃描前的詢問先列 `locate.steam_installs`（登錄檔的 Steam 位置＋`steamapps/libraryfolders.vdf` 的每個遊戲庫，`steamapps/common/<遊戲>` 往下兩層）。
-- 終末地的資產對照表（§7.1452）：`endfield.mapbuild.build(exe, Endfield_Data, work, meta)` 從安裝自動建，`endfield_source.ensure_maps` 在 VFS 檔案戳記不變且已建成時沿用；步驟與檢查見模組說明，可續跑。打包版內建 AnimeStudio（`tools/AnimeStudio`，MIT）與 .NET 10（`dotnet`），`bundled.py`；`build.py --dotnet <資料夾>`（預設 `DOTNET_ROOT`）。
+- 終末地的資產對照表（§7.1452）：`endfield.mapbuild.build(exe, Endfield_Data, work, meta)` 從安裝自動建，`endfield_source.ensure_maps` 在 VFS 檔案戳記不變且已建成時沿用；步驟與檢查見模組說明，可續跑。一批的 CAB 對照表少了的資料槽，只在 AnimeStudio 單獨讀那幾個槽時仍然找不到任何序列化檔與資產時接受（遊戲 2026-11 的更新有這種 bundle），列在該批收據的 `no_assets`、`build.json` 的 `slots_without_assets` 記總數；大小或 MD5 和索引不符的區塊整個不放進對照表、記在 `chunks_left_out`（2026-11-27 的遊戲修補留下一個這樣的 StreamingAssets 區塊），指進它的指標查不到就報錯（IslandLife §7.1614）。打包版內建 AnimeStudio（`tools/AnimeStudio`，MIT）與 .NET 10（`dotnet`），`bundled.py`；`build.py --dotnet <資料夾>`（預設 `DOTNET_ROOT`）。
 - 終末地（`endfield_source`，§7.1446 時的版本）：要安裝、AnimeStudio CLI 與研究套件從這個安裝建的 `meta`；工具不自己建表（現行遊戲單趟建表會 OOM，
   不帶 `--filter_data` 會讀進被取代的資料槽，§7.1070 是分 255 批建的），讀表後用 `CabIndex.outside` 核對區塊路徑都在所指的安裝底下。
   掃描 `PL.select(…, ["chara"])` 全部列出；匯出不判範圍（§7.1455，擁有者 2026-11-02：遊戲原本的模型），轉進工具自己的倉庫
@@ -92,7 +92,11 @@
   寫不出的值寫 `null` 加原因，不猜：
   - `model`：FBX 檔名、SHA-256、骨架名、空間（Y 朝上、公尺，與 FBX 相同）。
   - `identity`（各來源在 `extractor/identity.py`）：遊戲、Polylode ident、角色與衣裝標籤、模型 id、安裝版本、來源檔雜湊、轉換倉庫的 `.npz` 雜湊。
-    終末地：預製物 container、模型資產、Avatar；版本是 Steam `appmanifest_*.acf` 的 `buildid`；來源檔是預製物、Avatar 與貼圖所在 bundle 在 VFS 區塊裡
+    終末地：預製物 container、模型資產、Avatar；`model_id.face` 是臉從哪個模型來（`endfield.pipeline.face_source`，IslandLife §7.1614）：畫臉材質
+    （`HGRP/CharacterNPR_Skin` 帶 `_SDFLIGHTMAP`，和 `slot_role` 的 `face` 同一條）的 renderer、它們網格所在 bundle 槽歸的模型資產（`model`）與那個檔唯一的
+    Avatar（`avatar`）；表情設定歸在它的 Avatar 的模型底下，預製物可以在自己 Avatar 的骨架上戴別的模型的頭（EndminF unmasked），所以臉的設定照這個查
+    （`morph.face_model`），沒有臉的 renderer 時才照預製物的 Avatar，兩個模型時寫 `null` 加原因、不寫表情；版本是 Steam `appmanifest_*.acf` 的 `buildid`；
+    來源檔是預製物、Avatar、臉的網格與它的 Avatar、貼圖所在 bundle 在 VFS 區塊裡
     的那一段（從它的位移到 CAB 對照表同一區塊的下一個 bundle）的 SHA-256——區塊一個最大 1.6 GB，只寫名字不整個雜湊。GF2：bundle 條目、
     角色表列、`GameConfig.cfg` 的 `CacheResVersion`／`CodeResVersion`、Unity 版本、轉換讀過的每個 bundle（`gf2.convert` 的 `source_files`）。
     鳴潮：角色選單的顯示模型 id、各部件的套件、`launcherDownloadConfig.json` 的版本、封存檔戳記、讀取器取出的每個套件檔（`source_provenance.json`）。
