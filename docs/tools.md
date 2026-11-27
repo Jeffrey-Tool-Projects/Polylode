@@ -92,11 +92,7 @@
   寫不出的值寫 `null` 加原因，不猜：
   - `model`：FBX 檔名、SHA-256、骨架名、空間（Y 朝上、公尺，與 FBX 相同）。
   - `identity`（各來源在 `extractor/identity.py`）：遊戲、Polylode ident、角色與衣裝標籤、模型 id、安裝版本、來源檔雜湊、轉換倉庫的 `.npz` 雜湊。
-    終末地：預製物 container、模型資產、Avatar；`model_id.face` 是臉從哪個模型來（`endfield.pipeline.face_source`，IslandLife §7.1614）：畫臉材質
-    （`HGRP/CharacterNPR_Skin` 帶 `_SDFLIGHTMAP`，和 `slot_role` 的 `face` 同一條）的 renderer、它們網格所在 bundle 槽歸的模型資產（`model`）與那個檔唯一的
-    Avatar（`avatar`）；表情設定歸在它的 Avatar 的模型底下，預製物可以在自己 Avatar 的骨架上戴別的模型的頭（EndminF unmasked），所以臉的設定照這個查
-    （`morph.face_model`），沒有臉的 renderer 時才照預製物的 Avatar，兩個模型時寫 `null` 加原因、不寫表情；版本是 Steam `appmanifest_*.acf` 的 `buildid`；
-    來源檔是預製物、Avatar、臉的網格與它的 Avatar、貼圖所在 bundle 在 VFS 區塊裡
+    終末地：預製物 container、模型資產、Avatar；版本是 Steam `appmanifest_*.acf` 的 `buildid`；來源檔是預製物、Avatar 與貼圖所在 bundle 在 VFS 區塊裡
     的那一段（從它的位移到 CAB 對照表同一區塊的下一個 bundle）的 SHA-256——區塊一個最大 1.6 GB，只寫名字不整個雜湊。GF2：bundle 條目、
     角色表列、`GameConfig.cfg` 的 `CacheResVersion`／`CodeResVersion`、Unity 版本、轉換讀過的每個 bundle（`gf2.convert` 的 `source_files`）。
     鳴潮：角色選單的顯示模型 id、各部件的套件、`launcherDownloadConfig.json` 的版本、封存檔戳記、讀取器取出的每個套件檔（`source_provenance.json`）。

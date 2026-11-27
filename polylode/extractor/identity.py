@@ -80,21 +80,13 @@ def bundle_slices(cabs, names: list[str], install: Path) -> list[dict]:
 
 
 def endfield_statement(model, install: Path, pipeline, extra: dict, archive: Path) -> dict:
-    """An Endfield prefab's identity (its container, model asset and Avatar, and the model and Avatar its face
-    renderers' meshes come from; the bundles of its prefab, Avatar, face and maps, hashed) and its human bones:
-    the Avatar's own table (``endfield.components.humanoid``)."""
+    """An Endfield prefab's identity (its container, model asset and Avatar; the bundles of its prefab, Avatar and
+    maps, hashed) and its human bones: the Avatar's own table (``endfield.components.humanoid``)."""
     from ..endfield import pipeline as PL
     from ..endfield import store
     job = next((j for j in PL.select(pipeline.assets, ["chara"]) if j.ident == model.ident), None)
     prefab = [cab for cab in (pipeline.cabs.at(*slot) for slot in (job.slots if job else [])) if cab]
     avatar = (extra.get("avatar") or {}).get("cab")
-    # where the face was made (``endfield.pipeline.face_source``, IslandLife §7.1614): the face's morph config is
-    # filed under that model, which need not be the prefab's own Avatar's
-    face = extra.get("face_source")
-    face_files = {row["mesh"]["cab"] for row in (face or {}).get("renderers") or ()}
-    if ((face or {}).get("avatar") or {}).get("cab"):
-        face_files.add(face["avatar"]["cab"])
-    face_files = sorted(face_files)
     maps = []
     item = store.read_item("chara", model.ident)
     for piece in item.pieces:
@@ -104,14 +96,11 @@ def endfield_statement(model, install: Path, pipeline, extra: dict, archive: Pat
     identity = {"game": "endfield", "polylode_ident": model.ident, "character": model.character,
                 "outfit": model.outfit or None,
                 "model_id": {"prefab": (model.detail or {}).get("container") or (job.container if job else None),
-                             "model_asset": extra.get("model"), "avatar": extra.get("avatar"),
-                             "face": face if face is not None else
-                             {"model": None, "reason": "converted before the face renderers' source was read"}},
+                             "model_asset": extra.get("model"), "avatar": extra.get("avatar")},
                 "install": {"path": str(install), "steam": steam_build(install)},
-                "source_files": bundle_slices(pipeline.cabs, [*prefab, *([avatar] if avatar else []), *face_files,
+                "source_files": bundle_slices(pipeline.cabs, [*prefab, *([avatar] if avatar else []),
                                                              *sorted(set(maps))], install),
-                "source_files_basis": "the bundle bytes of the prefab, its Avatar, its face renderers' meshes and "
-                                      "their Avatar, and its maps in the VFS chunks",
+                "source_files_basis": "the bundle bytes of the prefab, its Avatar and its maps in the VFS chunks",
                 "converted_archive": {"file": Path(archive).name,
                                       "sha256": _sha256(archive) if Path(archive).is_file() else None}}
     definition = (extra.get("human") or {}).get("definition") or {}

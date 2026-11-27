@@ -69,45 +69,6 @@ KINDS: dict[str, Kind] = {
 _PREFAB_ERRORS = (ConvertError, P.PrefabError, MeshError, MaterialError,
                   K.ComponentError, LookupError, ExportError)
 
-#: The game's face surface: its skin shader with the face lighting keyword (the material
-#: ``interchange.sidecar.slot_role`` calls ``face``, ``part_roles.classify_faces``'s ``facial``)
-FACE_SHADER, FACE_KEYWORD = "HGRP/CharacterNPR_Skin", "_SDFLIGHTMAP"
-#: what :func:`face_source` reads, said once in every record it makes
-FACE_SOURCE_BASIS = ("the drawn renderers whose material is the face shader (FACE_SHADER with FACE_KEYWORD): the "
-                     "model asset the bundle slot of each one's Mesh is filed under, and the one Avatar of that "
-                     "slot's serialized file")
-
-
-def face_source(renderers: list, avatar_of: Callable[[str], dict]) -> dict:
-    """Where a prefab's face was made: the model asset its face renderers' meshes are filed under, and that
-    model's Avatar (IslandLife §7.1614).
-
-    *renderers* are the face renderers, ``{"node", "mesh": {"cab", "path_id"}, "containers": [model asset…]}``
-    each (the containers of the mesh's bundle slot); *avatar_of(cab)* is the one Avatar of serialized file
-    *cab* as ``{"cab", "path_id"}``, ``LookupError`` when it holds none or several.
-
-    A morph config is filed under the model its Avatar belongs to (``morph.write_config``), and a prefab can
-    wear another model's head on its own Avatar's skeleton (EndminF unmasked: the masked actor's Avatar, the
-    npc model's head and face bones), so the face's config is looked up by this, not by the prefab's Avatar.
-    ``model`` is ``None`` with a ``reason`` when no face renderer is drawn, or they are not one model's.
-    """
-    out = {"basis": FACE_SOURCE_BASIS, "renderers": [dict(row) for row in renderers],
-           "model": None, "avatar": None}
-    if not renderers:
-        return {**out, "reason": "no drawn renderer's material is the face shader"}
-    filed = sorted({tuple(row["containers"]) for row in renderers})
-    if len(filed) != 1 or len(filed[0]) != 1:
-        return {**out, "reason": f"the face renderers' meshes are filed under {[list(f) for f in filed]}, "
-                                 "not under one model asset"}
-    cabs = sorted({row["mesh"]["cab"] for row in renderers})
-    try:
-        avatars = [avatar_of(cab) for cab in cabs]
-    except LookupError as missing:
-        return {**out, "model": filed[0][0], "reason": f"the face model's Avatar: {missing}"}
-    if any(avatar != avatars[0] for avatar in avatars):
-        return {**out, "reason": f"the face meshes' files hold different Avatars: {avatars}"}
-    return {**out, "model": filed[0][0], "avatar": dict(avatars[0])}
-
 
 def stage_root() -> Path:
     """Where staged exports and the asset-map index live (never shipped)."""
@@ -279,14 +240,12 @@ class Pipeline:
                 wanted.add(avatar.cab)
         self._stage_files(wanted, "scripts", ["MonoScript", "Avatar"])
 
-    def _extra(self, pf: P.Prefab, converter: Assets | None = None) -> dict:
+    def _extra(self, pf: P.Prefab) -> dict:
         """The JSON stored beside the item (:mod:`.components`)."""
         names = node_names(pf)
         kept, seen = K.kept_components(self.staged, self.cabs, pf, names)
         extra = {"components": kept, "classes": seen,
                  "paths": {names[tid]: P.node_path(pf, tid) for tid in pf.nodes}}
-        if converter is not None:
-            extra["face_source"] = self._face_source(pf, converter)
         avatar = K.animator_avatar(self.staged, self.cabs, pf)
         if avatar is not None and self.staged.has(avatar):
             extra["avatar"] = {"cab": avatar.cab, "path_id": avatar.path_id}
@@ -297,37 +256,6 @@ class Pipeline:
             if container:
                 extra["model"] = container
         return extra
-
-    def _face_source(self, pf: P.Prefab, converter: Assets) -> dict:
-        """:func:`face_source` of *pf*: its drawn face renderers, read off its staged materials."""
-        rows = []
-        for node in drawn(pf)[0]:
-            renderer = node.renderer
-            if renderer.mesh is None:
-                continue
-            face = False
-            for ref in renderer.materials:
-                if ref is None or not self.staged.has(ref):
-                    continue
-                material = converter.material(ref)
-                shader = None if material.shader is None else self._shader_name(material.shader)
-                face |= shader == FACE_SHADER and FACE_KEYWORD in material.keywords
-            if not face:
-                continue
-            entry = self.cabs.entry(renderer.mesh.cab)
-            rows.append({"node": P.node_path(pf, node.tid),
-                         "mesh": {"cab": renderer.mesh.cab, "path_id": renderer.mesh.path_id},
-                         "containers": self.assets.containers_at(entry.source, entry.offset)})
-        return face_source(rows, self._avatar_in)
-
-    def _avatar_in(self, cab: str) -> dict:
-        """The one Avatar of serialized file *cab* (staged here when it is not yet); ``LookupError`` otherwise."""
-        if not list(self.staged.of_type("Avatar", cab)):
-            self._stage_files({cab}, "face_avatars", ["Avatar"])
-        found = list(self.staged.of_type("Avatar", cab))
-        if len(found) != 1:
-            raise LookupError(f"{cab} holds {len(found)} Avatars, expected 1")
-        return {"cab": found[0].cab, "path_id": found[0].path_id}
 
     def _model_of(self, pf: P.Prefab) -> str:
         """The model container of the Avatar *pf* is skinned on (staged), or ``""`` when it is not one container's."""
@@ -376,7 +304,7 @@ class Pipeline:
             with own:
                 pieces, nodes, report = build_pieces(pf, converter, force)
                 store.write_item(job.category, job.ident, pieces, nodes,
-                                 self._extra(pf, converter))
+                                 self._extra(pf))
         finally:
             shutil.rmtree(mesh_dir, ignore_errors=True)
         return report

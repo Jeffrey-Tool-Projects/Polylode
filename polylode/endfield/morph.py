@@ -204,7 +204,7 @@ def for_model(model: str) -> list[dict]:
 
 
 def for_actor(extra: dict) -> list[dict]:
-    """A warehouse's registered face tables, else the shared config of the model its face was made in.
+    """A warehouse's registered face tables, else the original model's shared config.
 
     A transferred face is its own measured configuration: the template model's
     absolute positions are never applied directly to another character.
@@ -214,25 +214,7 @@ def for_actor(extra: dict) -> list[dict]:
         if not isinstance(held, list) or any(not isinstance(c, dict) for c in held):
             raise MorphError("registered face morphs must be a list of config tables")
         return held
-    return for_model(face_model(extra))
-
-
-def face_model(extra: dict) -> str:
-    """The model asset whose config an item's face takes (IslandLife §7.1614).
-
-    The model its face renderers' meshes are filed under (``face_source``, ``pipeline.face_source``): a
-    config is filed under its Avatar's model, and a prefab can wear another model's head on its own
-    Avatar's skeleton.  Only when no face renderer is drawn (or the item was converted before the face
-    source was read), the model of the prefab's own Avatar (``model``).  Face renderers of several
-    models are a :class:`MorphError`: which face it is cannot be told.
-    """
-    source = extra.get("face_source")
-    if isinstance(source, dict):
-        if source.get("model"):
-            return str(source["model"])
-        if source.get("renderers"):
-            raise MorphError(f"the face's model cannot be told: {source.get('reason')}")
-    return str(extra.get("model") or "")
+    return for_model(extra.get("model") or "")
 
 
 def emotions() -> dict:
