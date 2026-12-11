@@ -11,6 +11,7 @@ Polylode reads a Wuthering Waves install through this small .NET 10 program (`po
     wuwa.exe <install> <keys.json> <output> metadata <scope.json> # each exported texture's colour space
     wuwa.exe <install> <keys.json> <output> anim <list.txt>       # each listed AnimSequence: <k>.json with <k>.acl
                                                                   # (its ACL bone stream as serialized) or <k>.bin
+                                                              # (sampled frames; an additive sequence's stored deltas)
 
 `<keys.json>` holds `mainKey` and `dynamicKeys` (`[{guid, key}]`) for your client version.
 

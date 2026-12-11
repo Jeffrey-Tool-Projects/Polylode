@@ -9,6 +9,8 @@ using CUE4Parse.UE4.Assets.Exports.Engine;
 using CUE4Parse_Conversion;
 using CUE4Parse_Conversion.Animations;
 using CUE4Parse_Conversion.Options;
+using CUE4Parse_Conversion.Writers.ActorX.Structs.Animations;
+using CUE4Parse.UE4.Objects.Core.Math;
 using CUE4Parse.UE4.Assets.Exports.Animation;
 using CUE4Parse.UE4.Assets.Exports.Material;
 using Serilog;
@@ -155,7 +157,9 @@ if (args[3] == "anim")
     // each AnimSequence package listed in args[4] as its skeleton bones' local transforms on every frame, sampled
     // by CUE4Parse's own decoder (ConvertAnims, CAnimTrack.GetBoneTransform), in Unreal's space and units:
     // <k>.json (the sequence, its skeleton, rate, frames, bone names, which bones have keys) and <k>.bin
-    // (float32 frames × bones × [qx qy qz qw px py pz sx sy sz]); a bone without keys holds the skeleton's ref pose
+    // (float32 frames × bones × [qx qy qz qw px py pz sx sy sz]); a bone without keys holds the skeleton's ref pose,
+    // in an additive sequence the additive identity (its frames are the stored deltas); the .json carries the
+    // reference pose and which components each bone's track keys
     var listed = File.ReadAllLines(args[4]).Where(line => line.Trim().Length > 0).ToArray();
     for (var k = 0; k < listed.Length; k++)
     {
@@ -198,16 +202,45 @@ if (args[3] == "anim")
             Console.WriteLine($"ANIM_RAW {package} codec={sequence.BoneCodecDDCHandle} bytes={stream.Length}");
             continue;
         }
-        var converted = skeleton.ConvertAnims(sequence).Sequences[0];
+        // an additive sequence as it is stored, its deltas: ConvertAnims lays an additive sequence on its base pose
+        // (AnimConverter.ConvertAdditive) and gives every bone a full track, so its frames were base + delta on every
+        // bone and neither the delta nor which bones it keys could be read back (IslandLife §7.1789, Fuluoluo Md1's
+        // Rib_Stand1). With the type cleared for the conversion the tracks stay the stored ones; a component a track
+        // has no keys for is the additive identity (rotation identity, move 0, scale 0: the engine lays scale as
+        // base × (1 + s), FTransform.AccumulateWithAdditiveScale), as FAnimationRuntime.LoadAsPoses reads one
+        var additiveType = sequence.AdditiveAnimType;
+        var additive = additiveType != EAdditiveAnimationType.AAT_None;
+        CAnimSequence converted;
+        sequence.AdditiveAnimType = EAdditiveAnimationType.AAT_None;
+        try { converted = skeleton.ConvertAnims(sequence).Sequences[0]; }
+        finally { sequence.AdditiveAnimType = additiveType; }
+        if (additive && sequence.CompressedDataStructure is FUECompressedAnimData
+            { KeyEncodingFormat: AnimationKeyFormat.AKF_PerTrackCompression } perTrack)
+        {
+            // the per-track reader gives a component the track does not store one key of the full pose's identity
+            // (AnimConverter.ReadPerTrackData: move 0, rotation identity, scale 1); in an additive sequence that
+            // scale is a delta of 1, twice the size (Fuluoluo Md1's Rib_Stand1 stores no scale): such a component
+            // is left without keys, the additive identity
+            for (var bone = 0; bone < count && bone < converted.Tracks.Count; bone++)
+            {
+                var track = sequence.FindTrackForBoneIndex(bone);
+                if (track < 0) continue;
+                var stored = converted.Tracks[bone];
+                if (perTrack.CompressedTrackOffsets[track * 2] == -1) stored.KeyPos = [];
+                if (perTrack.CompressedTrackOffsets[track * 2 + 1] == -1) stored.KeyQuat = [];
+                if (!perTrack.CompressedScaleOffsets.IsValid() || perTrack.CompressedScaleOffsets.OffsetData[track] == -1)
+                    stored.KeyScale = [];
+            }
+        }
         var frames = Math.Max(converted.NumFrames, 1);
         using (var bin = new BinaryWriter(File.Create(Path.Combine(output, $"{k}.bin"))))
             for (var frame = 0; frame < frames; frame++)
             for (var bone = 0; bone < count; bone++)
             {
                 var rest = reference.FinalRefBonePose[bone];
-                var quat = rest.Rotation;
-                var position = rest.Translation;
-                var scale = rest.Scale3D;
+                var quat = additive ? FQuat.Identity : rest.Rotation;
+                var position = additive ? FVector.ZeroVector : rest.Translation;
+                var scale = additive ? FVector.ZeroVector : rest.Scale3D;
                 if (bone < converted.Tracks.Count)
                     converted.Tracks[bone].GetBoneTransform(frame, frames, ref quat, ref position, ref scale);
                 foreach (var value in new[] { quat.X, quat.Y, quat.Z, quat.W, position.X, position.Y, position.Z,
@@ -217,9 +250,20 @@ if (args[3] == "anim")
         File.WriteAllText(Path.Combine(output, $"{k}.json"), JsonConvert.SerializeObject(new
         {
             package, name = sequence.Name, skeleton = skeleton.GetPathName(), rate = converted.FramesPerSecond,
-            frames, additive = converted.IsAdditive, curves, rate_scale = MathF.Max(1, sequence.RateScale),
+            frames, additive, additive_type = additiveType.ToString(), base_pose = sequence.RefPoseType.ToString(),
+            key_format = (sequence.CompressedDataStructure as FUECompressedAnimData)?.KeyEncodingFormat.ToString(),
+            curves, rate_scale = MathF.Max(1, sequence.RateScale),
             bones = reference.FinalRefBoneInfo.Select(info => info.Name.Text),
-            keyed = Enumerable.Range(0, count).Select(bone => bone < converted.Tracks.Count && converted.Tracks[bone].HasKeys())
+            keyed = Enumerable.Range(0, count).Select(bone => bone < converted.Tracks.Count && converted.Tracks[bone].HasKeys()),
+            // per bone, whether its track keys the rotation, the move, the scale (a component without keys holds
+            // the reference pose's, in an additive sequence the additive identity)
+            components = Enumerable.Range(0, count).Select(bone => bone < converted.Tracks.Count
+                ? new[] { converted.Tracks[bone].KeyQuat.Length > 0, converted.Tracks[bone].KeyPos.Length > 0,
+                          converted.Tracks[bone].KeyScale.Length > 0 }
+                : new[] { false, false, false }),
+            reference = reference.FinalRefBonePose.Select(rest => new[] { rest.Rotation.X, rest.Rotation.Y,
+                rest.Rotation.Z, rest.Rotation.W, rest.Translation.X, rest.Translation.Y, rest.Translation.Z,
+                rest.Scale3D.X, rest.Scale3D.Y, rest.Scale3D.Z })
         }, Formatting.Indented));
         Console.WriteLine($"ANIM_WRITTEN {package} frames={frames} bones={count}");
     }
