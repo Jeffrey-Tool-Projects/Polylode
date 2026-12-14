@@ -218,3 +218,72 @@ def wuwa_skeleton(mesh_json: list | dict, skeleton_json: list | dict | None) -> 
             "rig_config": properties.get("RigConfig") or skeleton.get("RigConfig"),
             "anim_retarget_sources": len(skeleton.get("AnimRetargetSources") or {}),
             "sockets": len(properties.get("Sockets") or [])}
+
+
+# -- Silver Palace --------------------------------------------------------------------------------------------
+
+def silver_palace_statement(model, install: Path, sources: Path, document: dict | None = None) -> dict:
+    """Identity and humanoid statement for a Silver Palace character dumped through CUE4Parse."""
+    from ..silver_palace.extract import install_stamp, install_version
+    detail = model.detail or {}
+    raw_parts = detail.get("parts")
+    part_records = []
+    if raw_parts:
+        for part in raw_parts:
+            part_ident = part.get("ident") or part["package"].rsplit("/", 1)[-1]
+            provenance = Path(sources) / part_ident / "source_provenance.json"
+            files = json.loads(provenance.read_text(encoding="utf-8")) if provenance.is_file() else None
+            part_files = (
+                [{"path": f.get("Path"), "archive": Path(f.get("archive") or "").name or None,
+                  "bytes": f.get("Size"), "sha256": f.get("sha256")} for f in files]
+                if files is not None else None
+            )
+            part_records.append({
+                "package": part["package"],
+                "ident": part_ident,
+                "slot": part.get("slot"),
+                "hidden": bool(part.get("hidden")),
+                "files": part_files,
+                **({} if part_files is not None else {"reason": f"{provenance} is not there"}),
+            })
+        model_id = {"packages": [p["package"] for p in raw_parts], "primary": raw_parts[0]["package"]}
+    else:
+        provenance = Path(sources) / "source_provenance.json"
+        files = json.loads(provenance.read_text(encoding="utf-8")) if provenance.is_file() else None
+        package = detail.get("package")
+        part_files = (
+            [{"path": f.get("Path"), "archive": Path(f.get("archive") or "").name or None,
+              "bytes": f.get("Size"), "sha256": f.get("sha256")} for f in files]
+            if files is not None else None
+        )
+        part_records.append({"package": package, "files": part_files,
+                             **({} if part_files is not None else {"reason": f"{provenance} is not there"})})
+        model_id = {"package": package, "mesh_name": detail.get("mesh_name")}
+
+    identity = {
+        "game": "silver_palace",
+        "polylode_ident": model.ident,
+        "character": model.character,
+        "outfit": model.outfit or None,
+        "model_id": model_id,
+        "install": {"path": str(install), "version": install_version(install),
+                    "archives_stamp": install_stamp(install)},
+        "source_files": part_records,
+        "source_files_basis": "every package file read by CUE4Parse (GAME_SilverPalace), hashed as extracted",
+    }
+    has_humanoid = bool((document or {}).get("humanoid"))
+    if has_humanoid:
+        statement = {
+            "basis": "ue5_mannequin_with_parent_chain",
+            "source": {"rule": "silver_palace.source_scene.humanoid: UE5 Mannequin bone names "
+                               "(pelvis, spine_01..03, neck_01, head, clavicle/upperarm/lowerarm/hand, "
+                               "thigh/calf/foot/ball, and finger phalanges), each verified against its ancestor chain"},
+            "reason": "the rig is not a UE5 Mannequin skeleton",
+        }
+    else:
+        statement = {
+            "basis": "unverified",
+            "source": None,
+            "reason": "the skeletal mesh does not match the verified UE5 Mannequin hierarchy",
+        }
+    return {"identity": identity, "humanoid": statement}

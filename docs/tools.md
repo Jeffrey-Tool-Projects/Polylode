@@ -355,8 +355,12 @@ glTF／FBX 不能走視線，所以把同一個高度場做成幾何：卡片原
 
 ## Silver Palace
 
-選取啟動器目錄或包含 `SilverPalace/Content/Paks` 的遊戲目錄。掃描器檢查 Content/Paks、Saved/Paks 與 Saved/PersistentDownloadDir/Paks 的 IoStore v7 標頭和公開索引。`Hero` 與 `Shader` 是封包數。`encrypted` 只計這兩類。各類 `Packages` 統計資產套件 ID，略過重複更新與 BulkData。套件可能是貼圖、骨架、材質或其他資產，不能直接當作人物數。掃描不解密也不匯出安裝檔中的內容。
+選取啟動器目錄或包含 `SilverPalace/Content/Paks` 的遊戲目錄。掃描器先檢查 `Content/Paks`、`Saved/Paks` 與 `Saved/PersistentDownloadDir/Paks` 的 IoStore v7 標頭和公開索引。`Hero` 與 `Shader` 是封包數。`encrypted` 只計這兩類。各類 `Packages` 統計資產套件 ID，略過重複更新與 BulkData。套件可能是貼圖、骨架、材質或其他資產，不能直接當作人物數。
 
-提供有權使用的 Polylode 中介場景時，將 `tools.silver_palace_scenes` 設成場景根目錄，每款造型置於 `<識別碼>/scene.json`，同目錄下保留 JSON 指定的 NPZ 和貼圖。格式範例見 `tests/test_interchange_glb.py` 的 `_scene`。這是 Polylode 的格式，遊戲不會自動產生。掃描記下所有輸入的 SHA-256 摘要，來源有變動須重掃。
+加密封存檔的讀取與匯出共用 `tools/wuwa_cli`（`tools/WuwaReader/wuwa.exe --game silver_palace [--usmap <映射.usmap>]`，使用 CUE4Parse 內建的 `EGame.GAME_SilverPalace`）：優先以標準 UE 5.4 AES-256-ECB 掛載（適用於 v1.0.1.0 Global 等版本），未掛載的加密封包再以 CBT2 `SilverPalaceAes`（AES／BLAKE3）重試；另附 `cue4parse_silver_palace.patch` 處理 1.0+ 標準魔數 `.pak`、未給金鑰時的掛載，以及略過 `FIoContainerHeader` 中 Silver Palace 自訂尾端的 `SoftPackageReferences`。Polylode 不附帶金鑰、也不繞過防作弊或保護機制：
+- `tools.silver_palace_keys`：使用者提供的 AES 金鑰 JSON（`mainKey` 與各封包 GUID 對應的 `dynamicKeys`），或在介面直接貼上金鑰字串／JSON 寫成 `%LOCALAPPDATA%\Polylode\silver_palace_keys.json`；自動搜尋只讀檔名含 `silver` 的有效 JSON，不與鳴潮金鑰混淆。
+- `tools.silver_palace_usmap`（選填）：若目標版本封包屬 UE 5.4 未帶版本屬性，提供對應 `.usmap` 映射檔供反序列化。
+- 掃描（`scan_schema` 2）以 `index` 掛載並回報已解鎖／未解鎖封包與缺漏的 Hero GUID，優先以 `silver_palace.extract.hero_models` 將 `ArtRes/CharRes/Hero/<Hero>/<Outfit>/Role/Meshes/Combat/SK_*` 依角色與衣裝分組（自動組裝 `Body01`、`Face01`、`Hair01`、`Hat01`/`Fur01`，次要髮型 `Hair02` 標記 `hidden`，`_State01_Body01` 獨立為變體，無戰鬥目錄時回退 `candidate_packages`），再以 `list-meshes` 驗證所有部件的 `USkinnedAsset`。
+- 匯出對各部件快取 `mesh` 與批次 `metadata`，經 `silver_palace/source_scene.py` 的 `assemble` 合併主體與子骨架部件（支援同骨架、leader-pose 子骨架與共用加額外骨）、將 `/Game/` 與 `/Engine/` 對應回 `SilverPalace/Content/` 與 `Engine/Content/`、依 `BaseMap` 優先與過濾 HDR 特效色／粒子貼圖建材質，並以嚴格父子鏈核對產生 UE5 Mannequin 52 骨人形表；旁檔 `slot_role` 直接依 `BasePropertyOverrides`（`LocalLightToonType`、`TranslucencyPass`、`ShadingModel`、`BlendMode`）判定 `hair`、`body_skin`、`face`、`eye`/`eye_overlay`、`overlay`/`effect`、`clothing`。可輸出 `.glb`、`.fbx`（附 `.islandlife.json` 旁檔與 `.shaders/`）及（設定 Blender 時）`.blend`。
 
-匯出可選 GLB 和 FBX。FBX 一併產生 .islandlife.json，選取著色資料時另寫 .shaders/materials.json 與模型。材質包保留提供的貼圖及參數，不包含遊戲編譯的 shader bytecode。此來源尚未支援 .blend。未提供中介場景時角色數為零。
+仍保留自有中介場景模式：將 `tools.silver_palace_scenes` 設成場景根目錄，每款造型置於 `<識別碼>/scene.json`，同目錄下保留 JSON 指定的 NPZ 和貼圖。格式範例見 `tests/test_interchange_glb.py` 的 `_scene`。掃描記下所有輸入的 SHA-256 摘要，來源有變動須重掃。未提供 AES 金鑰或中介場景時，角色數為零。

@@ -1,6 +1,7 @@
 using CUE4Parse.Compression;
 using CUE4Parse.Encryption.Aes;
 using CUE4Parse.FileProvider;
+using CUE4Parse.MappingsProvider.Usmap;
 using CUE4Parse.UE4.Objects.Core.Misc;
 using CUE4Parse.UE4.Versions;
 using Newtonsoft.Json;
@@ -21,28 +22,76 @@ using System.Security.Cryptography;
 Log.Logger = new LoggerConfiguration().MinimumLevel.Warning().WriteTo.Console().CreateLogger();
 CUE4Parse.CUE4ParseLog.UseLogger(Log.Logger);
 
-if (args.Length < 4) throw new ArgumentException("gameRoot keysFile outputDir mode [path]");
+var gameId = "wuwa";
+string? usmapPath = null;
+var positional = new List<string>();
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--game" && i + 1 < args.Length) { gameId = args[++i].ToLowerInvariant(); continue; }
+    if (args[i] == "--usmap" && i + 1 < args.Length) { usmapPath = args[++i]; continue; }
+    positional.Add(args[i]);
+}
+args = positional.ToArray();
+if (args.Length < 4) throw new ArgumentException("[--game wuwa|silver_palace] [--usmap mappings.usmap] gameRoot keysFile outputDir mode [path]");
+var (gameEnum, gameName, contentSubdir) = gameId switch
+{
+    "wuwa" or "wuthering_waves" => (EGame.GAME_WutheringWaves, "WutheringWaves", "Client/Content"),
+    "silver_palace" or "silverpalace" => (EGame.GAME_SilverPalace, "SilverPalace", "SilverPalace"),
+    _ => throw new ArgumentException($"Unknown game: {gameId}")
+};
 var output = Path.GetFullPath(args[2]);
 Directory.CreateDirectory(output);
-using var provider = new DefaultFileProvider(Path.Combine(args[0], "Client/Content"),
-    SearchOption.AllDirectories, new VersionContainer(EGame.GAME_WutheringWaves),
+using var provider = new DefaultFileProvider(Path.Combine(args[0], contentSubdir),
+    SearchOption.AllDirectories, new VersionContainer(gameEnum),
     StringComparer.OrdinalIgnoreCase);
+var silverCustomEncryption = gameEnum == EGame.GAME_SilverPalace ? provider.CustomEncryption : null;
+if (silverCustomEncryption != null)
+    provider.CustomEncryption = null;
+if (!string.IsNullOrWhiteSpace(usmapPath))
+    provider.MappingsContainer = new FileUsmapTypeMappingsProvider(usmapPath);
 provider.Initialize();
 provider.Mount();
 var keys = JObject.Parse(File.ReadAllText(args[1]));
-var submitted = new Dictionary<FGuid, FAesKey>
+var submitted = new Dictionary<FGuid, FAesKey>();
+var mainKeyHex = keys.Value<string>("mainKey");
+FAesKey? mainKey = null;
+if (!string.IsNullOrWhiteSpace(mainKeyHex))
 {
-    [new FGuid()] = new FAesKey(keys.Value<string>("mainKey")!)
-};
-foreach (var key in keys["dynamicKeys"]!)
+    mainKey = new FAesKey(mainKeyHex);
+    submitted[new FGuid()] = mainKey;
+}
+foreach (var key in keys["dynamicKeys"] ?? new JArray())
     submitted[new FGuid(key.Value<string>("guid")!.Replace("-", ""))] = new FAesKey(key.Value<string>("key")!);
-provider.SubmitKeys(submitted);
+if (gameEnum == EGame.GAME_SilverPalace && mainKey != null && mainKey.Key.Any(b => b != 0))
+{
+    foreach (var guid in provider.RequiredKeys)
+        submitted.TryAdd(guid, mainKey);
+}
+if (submitted.Count > 0)
+    provider.SubmitKeys(submitted);
+if (silverCustomEncryption != null && submitted.Count > 0 && provider.UnloadedVfs.Count > 0)
+{
+    provider.CustomEncryption = silverCustomEncryption;
+    foreach (var reader in provider.UnloadedVfs)
+        if (reader.IsEncrypted)
+            reader.CustomEncryption = silverCustomEncryption;
+    provider.SubmitKeys(submitted);
+    if (mainKey != null && mainKey.Key.Any(b => b != 0) && provider.UnloadedVfs.Count > 0)
+    {
+        var fallback = new Dictionary<FGuid, FAesKey>();
+        foreach (var guid in provider.RequiredKeys)
+            fallback[guid] = mainKey;
+        if (fallback.Count > 0)
+            provider.SubmitKeys(fallback);
+    }
+}
 Console.WriteLine($"Mounted={provider.MountedVfs.Count} Unmounted={provider.UnloadedVfs.Count} Files={provider.Files.Count}");
 var report = new
 {
-    game = "WutheringWaves", parserVersion = typeof(DefaultFileProvider).Assembly.FullName,
+    game = gameName, parserVersion = typeof(DefaultFileProvider).Assembly.FullName,
+    usmap = string.IsNullOrWhiteSpace(usmapPath) ? null : Path.GetFullPath(usmapPath),
     mounted = provider.MountedVfs.Select(v => new { v.Path, count = v.Files.Count }).OrderBy(v => v.Path),
-    unmounted = provider.UnloadedVfs.Select(v => new { v.Path, guid = v.EncryptionKeyGuid.ToString() })
+    unmounted = provider.UnloadedVfs.Select(v => new { v.Path, guid = v.EncryptionKeyGuid.ToString() }).OrderBy(v => v.Path)
 };
 File.WriteAllText(Path.Combine(output, "mount.json"), JsonConvert.SerializeObject(report, Formatting.Indented));
 if (args[3] == "index")
@@ -121,7 +170,7 @@ if (args[3] == "metadata")
         if (!File.Exists(exportPath)) continue;
         var exports = JArray.Parse(File.ReadAllText(exportPath));
         if (exports.Any(item => !item.Value<bool>("Success"))) continue;
-        var mesh = provider.LoadPackage(entry.Value<string>("package")!).GetExports().OfType<USkinnedAsset>().Single();
+        var mesh = provider.LoadPackage(entry.Value<string>("package")!).GetExports().OfType<USkinnedAsset>().First();
         if (!File.Exists(Path.Combine(directory, "texture_metadata.json")))
             MeshDump.Write(mesh, directory);
         var records = new List<object>();
@@ -267,6 +316,33 @@ if (args[3] == "anim")
         }, Formatting.Indented));
         Console.WriteLine($"ANIM_WRITTEN {package} frames={frames} bones={count}");
     }
+    return;
+}
+if (args[3] == "list-meshes")
+{
+    var listed = File.ReadAllLines(args[4]).Where(line => line.Trim().Length > 0).ToArray();
+    var found = new List<object>();
+    var errors = new List<object>();
+    foreach (var raw in listed)
+    {
+        var package = raw.Trim();
+        try
+        {
+            var meshes = provider.LoadPackage(package).GetExports().OfType<USkinnedAsset>().ToArray();
+            foreach (var mesh in meshes)
+            {
+                var bones = mesh.ReferenceSkeleton?.FinalRefBoneInfo?.Length ?? 0;
+                found.Add(new { package, name = mesh.Name, bones });
+            }
+        }
+        catch (Exception ex)
+        {
+            errors.Add(new { package, error = ex.Message });
+        }
+    }
+    File.WriteAllText(Path.Combine(output, "meshes.json"),
+        JsonConvert.SerializeObject(new { meshes = found, errors }, Formatting.Indented));
+    Console.WriteLine($"LIST_MESHES count={found.Count} errors={errors.Count}");
     return;
 }
 if (args[3] == "mesh")

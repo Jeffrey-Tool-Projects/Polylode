@@ -12,13 +12,18 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
-$patch = Join-Path $here 'cue4parse_wuthering_waves.patch'
+$patches = @(
+    (Join-Path $here 'cue4parse_wuthering_waves.patch'),
+    (Join-Path $here 'cue4parse_silver_palace.patch')
+)
 $CUE4Parse = (Resolve-Path $CUE4Parse).Path
 
-git -C $CUE4Parse apply --reverse --check $patch 2>$null
-if ($LASTEXITCODE -ne 0) {
-    git -C $CUE4Parse apply $patch
-    if ($LASTEXITCODE -ne 0) { throw "the patch does not apply to $CUE4Parse" }
+foreach ($patch in $patches) {
+    git -C $CUE4Parse apply --reverse --check $patch 2>$null
+    if ($LASTEXITCODE -ne 0) {
+        git -C $CUE4Parse apply $patch
+        if ($LASTEXITCODE -ne 0) { throw "the patch does not apply to ${CUE4Parse}: $patch" }
+    }
 }
 dotnet build -c Release (Join-Path $here 'wuwa.csproj') "-p:CUE4ParseRoot=$CUE4Parse" -o $Output -nologo
 if ($LASTEXITCODE -ne 0) { throw "dotnet build exit $LASTEXITCODE" }

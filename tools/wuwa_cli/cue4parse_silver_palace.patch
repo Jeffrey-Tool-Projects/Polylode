@@ -1,0 +1,47 @@
+diff --git a/CUE4Parse/GameTypes/SilverPalace/Encryption/SilverPalaceAes.cs b/CUE4Parse/GameTypes/SilverPalace/Encryption/SilverPalaceAes.cs
+index 5cd3cb4c..e87e14c4 100644
+--- a/CUE4Parse/GameTypes/SilverPalace/Encryption/SilverPalaceAes.cs
++++ b/CUE4Parse/GameTypes/SilverPalace/Encryption/SilverPalaceAes.cs
+@@ -2,6 +2,7 @@
+ using System.Numerics;
+ using System.Text;
+ using Blake3;
++using CUE4Parse.UE4.Exceptions;
+ using CUE4Parse.UE4.VirtualFileSystem;
+ using CUE4Parse.Utils;
+ 
+@@ -29,7 +30,7 @@ public static byte[] SilverPalaceDecrypt(byte[] bytes, int beginOffset, int coun
+         if (count % 16 != 0)
+             throw new ArgumentException("count must be a multiple of 16");
+         if (reader.AesKey == null)
+-            throw new NullReferenceException("reader.AesKey");
++            throw new InvalidAesKeyException("Reading encrypted data requires a valid aes key");
+ 
+         var key = reader.AesKey;
+         var pakName = Path.GetFileNameWithoutExtension(reader.Name).ToLower();
+diff --git a/CUE4Parse/UE4/IO/Objects/FIoContainerHeader.cs b/CUE4Parse/UE4/IO/Objects/FIoContainerHeader.cs
+index 08222237..bf5ebf9f 100644
+--- a/CUE4Parse/UE4/IO/Objects/FIoContainerHeader.cs
++++ b/CUE4Parse/UE4/IO/Objects/FIoContainerHeader.cs
+@@ -120,7 +120,7 @@ public FIoContainerHeader(FArchive Ar)
+                 LocalizedPackages = Ar.ReadArray<FIoContainerHeaderLocalizedPackage>();
+             }
+             PackageRedirects = Ar.ReadArray<FIoContainerHeaderPackageRedirect>();
+-            if (Version == EIoContainerHeaderVersion.SoftPackageReferences)
++            if (Version == EIoContainerHeaderVersion.SoftPackageReferences && Ar.Game is not GAME_SilverPalace)
+             {
+                 SoftPackageReferences = new FIoContainerHeaderSoftPackageReferences(Ar);
+             }
+diff --git a/CUE4Parse/UE4/Pak/Objects/FPakInfo.cs b/CUE4Parse/UE4/Pak/Objects/FPakInfo.cs
+index 17339558..bb52a0bb 100644
+--- a/CUE4Parse/UE4/Pak/Objects/FPakInfo.cs
++++ b/CUE4Parse/UE4/Pak/Objects/FPakInfo.cs
+@@ -450,7 +450,7 @@ private FPakInfo(FArchive Ar, OffsetsToTry offsetToTry)
+             IndexSize = (long) ((ulong) IndexSize ^ 0x6DB425B4BC084B4B) - 0xA8;
+         }
+ 
+-        if (Ar.Game is GAME_SilverPalace)
++        if (Ar.Game is GAME_SilverPalace && Magic == PAK_FILE_MAGIC_SilverPalace)
+         {
+             IndexOffset = (long) ((ulong) IndexOffset ^ 0x8b3c9f2a5e1d7046);
+             IndexSize = (long) ((ulong) IndexSize ^ 0x8b3c9f2a5e1d7046);
