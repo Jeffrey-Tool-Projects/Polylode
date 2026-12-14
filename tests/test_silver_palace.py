@@ -45,8 +45,23 @@ def test_update_and_bulk_entries_do_not_inflate_package_count(tmp_path):
     assert counts["CharacterPackages"] == 1
 
 
+def test_silver_shader_choice_is_independent_and_never_applies_to_preview(tmp_path):
+    from polylode.extractor.preview import preview_settings
+    from polylode.extractor.settings import load, save
+    settings = Settings()
+    assert settings.silver_shaders and not settings.export_shaders
+    assert not preview_settings(settings).silver_shaders
+    assert settings.silver_shaders
+    settings.silver_shaders = False
+    settings.export_shaders = True
+    save(settings, tmp_path / "settings.json")
+    restored = load(tmp_path / "settings.json")
+    assert not restored.silver_shaders and restored.export_shaders
+
+
 def test_export_rig_and_shader_bundle(tmp_path):
     settings = install(tmp_path)
+    settings.export_shaders = False
     folder = tmp_path / "source" / "Rig01"
     folder.mkdir(parents=True)
     settings.tools["silver_palace_scenes"] = str(folder.parent)
@@ -67,6 +82,22 @@ def test_export_rig_and_shader_bundle(tmp_path):
     assert data["identity"]["game"] == "silver_palace"
     assert data["materials"]["skin"]["native"]["floats"]["_Cutoff"] == .5
     assert json.loads((out / "Rig01.shaders/materials.json").read_bytes())["materials"]
+    maps = json.loads((out / "Rig01.shaders/texture_maps.json").read_bytes())["skin"]
+    assert maps["_Normal"]["color_space"] == "linear"
+    assert maps["_MainTex"]["file"] == maps["_Normal"]["file"]
+    assert (out / "Rig01.shaders" / maps["_Normal"]["file"]).read_bytes() == (folder / "textures/base.png").read_bytes()
+    glb_only = tmp_path / "glb_only"
+    glb_only.mkdir()
+    listed = source.export(model, settings, glb_only, ["glb"], print)
+    assert glb_only / "Rig01.shaders/texture_maps.json" in listed
+    assert glb_only / "Rig01.shaders" / maps["_Normal"]["file"] in listed
+    settings.silver_shaders = False
+    settings.export_shaders = True
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    source.export(model, settings, plain, ["glb"], print)
+    assert (plain / "Rig01.glb").is_file()
+    assert not (plain / "Rig01.shaders").exists()
     document["arrays"] = "../escape.npz"
     scene.write_text(json.dumps(document), encoding="utf8")
     with pytest.raises(ExtractorError):

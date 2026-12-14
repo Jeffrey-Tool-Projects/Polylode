@@ -225,6 +225,22 @@ def slot_role(record: dict) -> tuple[str, str]:
 
 # -- maps -----------------------------------------------------------------------------------------------------
 
+def write_texture_maps(document: Path, bundle: Path) -> None:
+    """Keep referenced texture files even for shader inputs with no standard GLB slot."""
+    import json
+    from ..core.paths import write_json_atomic
+
+    scene = json.loads(document.read_text(encoding="utf-8"))
+    copied = {}
+    maps = {name: _maps(record, document.parent, bundle, {}, True, copied)
+            for name, record in scene["materials"].items() if record.get("maps")}
+    for name, entries in maps.items():
+        for prop, info in entries.items():
+            if info.get("missing"):
+                raise ValueError(f"{name} / {prop}: {info['missing']}")
+    write_json_atomic(bundle / "texture_maps.json", maps, indent=1)
+
+
 def _maps(record: dict, folder: Path, out_folder: Path, carried: dict, used: bool, copied: dict) -> dict:
     """Each map of *record*: where it is (the FBX slot it is embedded in, or its copy under ``textures/``), its hash
     and colour space."""

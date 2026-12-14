@@ -74,7 +74,8 @@ def adopt(model: Model, written: Path) -> Path:
 def preview_settings(settings: S.Settings) -> S.Settings:
     """*settings* for a preview job: ``.glb`` only, no Blender (its read-back takes minutes).  The poses follow the
     settings: decoding a character's clips adds tens of seconds, and with them the preview switches between them."""
-    return replace(settings, formats=["glb"], export_shaders=False, tools={k: v for k, v in settings.tools.items() if k != "blender"})
+    return replace(settings, formats=["glb"], export_shaders=False, silver_shaders=False,
+                   tools={k: v for k, v in settings.tools.items() if k != "blender"})
 
 
 #: the poses of :func:`triangle_glb`'s triangle: what :func:`load_check` finds the view reading

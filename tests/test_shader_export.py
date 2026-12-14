@@ -65,6 +65,19 @@ def test_silver_material_recognition_and_effect_coverage():
     assert not native_style(dict(record, source_package="Wuthering/Content/Test")).get("missingEffectCoverage")
 
 
+def test_local_silver_scene_uses_configured_blender(tmp_path, monkeypatch):
+    from polylode.extractor import silver_palace_source as source
+    from polylode.extractor.sources import Model
+    from polylode.extractor.settings import Settings
+    blender = tmp_path / "blender.exe"
+    blender.touch()
+    settings = Settings(tools={"silver_palace_scenes": str(tmp_path), "blender": str(blender)})
+    model = Model("silver_palace", "Rig", "Rig", detail={"sha256": "test"})
+    monkeypatch.setattr(source, "_scene", lambda *_: (tmp_path / "scene.json", {"name": "Rig"}, "test"))
+    monkeypatch.setattr(source, "write_own", lambda *args, **kwargs: (args[4], kwargs["export_shaders"]))
+    assert source.SilverPalaceSource().export(model, settings, tmp_path, ["glb"], print) == (blender, True)
+
+
 def test_silver_shader_bundle_keeps_mra_and_hides_only_unmapped_effect(tmp_path):
     from test_interchange_glb import _scene
     document, arrays = _scene(tmp_path)

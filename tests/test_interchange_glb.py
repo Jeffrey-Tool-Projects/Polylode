@@ -12,6 +12,79 @@ PNG = (b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08
        b"\x00\x00\x00\x0cIDATx\x9cc\xf8\xcf\xc0\x00\x00\x03\x01\x01\x00\xc9\xfe\x92\xef\x00\x00\x00\x00IEND\xaeB`\x82")
 
 
+def test_standard_pbr_textures_keep_original_shader_maps(tmp_path):
+    from io import BytesIO
+    from PIL import Image
+
+    document, arrays = _scene(tmp_path)
+    skin = document["materials"]["skin"]
+    skin["source_package"] = "SilverPalace/Content/Test"
+    for label, filename, pixel in (("MRA Map", "surface.png", (31, 80, 199)),
+                                   ("NormalMap", "normal.png", (119, 101, 251))):
+        Image.new("RGB", (2, 2), pixel).save(tmp_path / filename)
+        skin["maps"][label] = {"file": filename, "srgb": False, "normal_map": label == "NormalMap"}
+    model = tmp_path / "portable.glb"
+    glb.write(document, arrays, tmp_path, model)
+    doc, _, view = _read(model)
+
+    def pixel(index):
+        image = doc["images"][doc["textures"][index]["source"]]
+        with Image.open(BytesIO(view(image["bufferView"]))) as decoded:
+            return decoded.getpixel((0, 0))
+
+    mat = doc["materials"][0]
+    pbr = mat["pbrMetallicRoughness"]
+    orm = pbr["metallicRoughnessTexture"]["index"]
+    assert orm == mat["occlusionTexture"]["index"]
+    assert pbr["metallicFactor"] == pbr["roughnessFactor"] == 1.0
+    assert pixel(orm) == (199, 80, 31)
+    assert pixel(mat["extras"]["maps"]["MRA Map"]["texture"]) == (31, 80, 199)
+    assert pixel(mat["normalTexture"]["index"]) == (119, 154, 251)
+    assert "normalTexture" not in doc["materials"][1]
+
+
+def test_blender_imports_standard_surface_maps_without_source_files(tmp_path):
+    import os
+    import subprocess
+    from PIL import Image
+
+    blender = os.environ.get("BLENDER_EXE")
+    if not blender:
+        pytest.skip("BLENDER_EXE is needed to check glTF import")
+    document, arrays = _scene(tmp_path)
+    arrays["p0_wgt"][-1] = [1, 0]
+    material = document["materials"]["skin"]
+    material["source_package"] = "SilverPalace/Content/Test"
+    for label, filename, pixel in (("MRA Map", "mra.png", (10, 90, 220)),
+                                   ("NormalMap", "n.png", (128, 128, 255))):
+        Image.new("RGB", (4, 4), pixel).save(tmp_path / filename)
+        material["maps"][label] = {"file": filename, "srgb": False, "normal_map": label == "NormalMap"}
+    model = tmp_path / "portable.glb"
+    glb.write(document, arrays, tmp_path, model)
+    for source in ("textures/base.png", "mra.png", "n.png"):
+        (tmp_path / source).unlink()
+    check = tmp_path / "import_model.py"
+    check.write_text('''import bpy
+from pathlib import Path
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(Path(__file__).with_name("portable.glb")))
+tree = bpy.data.materials["skin"].node_tree
+shader = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+for name in ("Base Color", "Roughness", "Metallic", "Normal"):
+    assert shader.inputs[name].is_linked, name
+images = {n.image for n in tree.nodes if n.type == "TEX_IMAGE"}
+assert len(images) >= 3
+for image in images:
+    assert image.packed_file and min(image.size) > 0, image.name
+    assert len(image.pixels[:4]) == 4
+assert any(o.type == "ARMATURE" for o in bpy.data.objects)
+''', encoding="utf-8")
+    result = subprocess.run([blender, "--background", "--factory-startup", "--python-exit-code", "1",
+                             "--python", str(check)], capture_output=True, text=True, encoding="utf-8",
+                            errors="replace", timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 def test_native_lighting_maps_are_portable_and_gf2_multipliers_are_not_material_values(tmp_path, monkeypatch):
     from polylode.extractor.character_styles import descriptors
     monkeypatch.setenv("ISLANDLIFE_DERIVED_ROOT", str(tmp_path))
