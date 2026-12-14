@@ -1,3 +1,10 @@
+# Local export credentials
+/.local/keys/
+keys.json
+silver_palace_keys.json
+wuwa_keys.json
+wuwa_aes_key.json
+
 # Python
 __pycache__/
 *.py[cod]

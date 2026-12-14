@@ -41,6 +41,18 @@ OUT = ROOT / "build"
 DIST = OUT / f"{Path('main.py').stem}.dist"
 FINAL = ROOT / "dist" / NAME
 EXE = FINAL / f"{NAME}.exe"
+PRIVATE_FILES = {"keys.json", "silver_palace_keys.json", "wuwa_keys.json", "wuwa_aes_key.json"}
+
+
+def check_private_files(folder: Path) -> None:
+    """Reject stale local credentials in a release or a Nuitka data directory."""
+    for path in folder.rglob("*"):
+        if path.name.casefold() in PRIVATE_FILES:
+            raise SystemExit(f"Private file in package: {path.relative_to(folder)}")
+
+
+def reader_exclusions(directory, names):
+    return [name for name in names if name.casefold() in PRIVATE_FILES or name.lower().endswith(".pdb")]
 
 
 #: the FMOD library fmod_toolkit loads from its own folder
@@ -116,6 +128,8 @@ def copy_sources(folder: Path) -> int:
     from polylode.extractor.blender_files import REQUIRED
     count = 0
     for path in (ROOT / "polylode").rglob("*"):
+        if path.name.casefold() in PRIVATE_FILES:
+            continue
         if path.is_file() and "__pycache__" not in path.parts and path.suffix not in (".pyc",):
             target = folder / path.relative_to(ROOT)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -165,7 +179,7 @@ def copy_wuwa_reader(folder: Path, source: Path) -> int:
     target = folder / "tools" / "WuwaReader"
     if target.exists():
         shutil.rmtree(target)
-    shutil.copytree(source, target, ignore=shutil.ignore_patterns("*.pdb"))
+    shutil.copytree(source, target, ignore=reader_exclusions)
     return sum(1 for p in target.rglob("*") if p.is_file())
 
 
@@ -197,7 +211,10 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=8,
                         help="C compilers at once (1 lets the largest generated file have the whole memory cap)")
     args = parser.parse_args()
-    if not args.check_only:
+    if args.check_only:
+        check_private_files(FINAL)
+    else:
+        check_private_files(ROOT / "polylode" / "extractor")
         started = time.perf_counter()
         code = subprocess.run(nuitka_command(args.jobs), cwd=ROOT, check=False).returncode
         print(f"Nuitka exit {code} in {(time.perf_counter() - started) / 60:.1f} min")
@@ -222,8 +239,10 @@ def main() -> int:
         print("no --dotnet and no DOTNET_ROOT: the program would carry no .NET runtime")
         return 1
     print(f".NET runtime {copy_dotnet(FINAL, Path(args.dotnet))}")
+    check_private_files(FINAL)
     if not selftest():
         return 1
+    check_private_files(FINAL)
     print(f"OK: {EXE}")
     return 0
 
