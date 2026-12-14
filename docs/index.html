@@ -39,14 +39,14 @@
 <h1>Polylode User Guide</h1>
 <p class="lead">Polylode reads the character models out of the games installed on your computer and writes them as textured,
 rigged glTF (<code>.glb</code>), FBX and Blender (<code>.blend</code>) files. It reads Arknights: Endfield, Girls' Frontline 2: Exilium,
-Wuthering Waves and finished conversions. The steps below follow the order you use it in.</p>
+Wuthering Waves, Silver Palace and finished conversions. The steps below follow the order you use it in.</p>
 
 <h2 id="download">1. Download and start</h2>
 <div class="step"><span class="n">1</span><strong class="title">Download</strong>
   <p>Take the latest <code>Polylode-&lt;version&gt;-windows-x64.zip</code> from <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases">Releases</a>.</p></div>
 <div class="step"><span class="n">2</span><strong class="title">Unzip it</strong>
   <p>Anywhere, for example <code>D:\Tools\Polylode</code>. Nothing is installed; it carries what it needs: AnimeStudio (for Endfield),
-  the Wuthering Waves reader, a .NET 10 runtime, and a software OpenGL for computers without a GPU driver.</p></div>
+  the Unreal Engine reader (for Wuthering Waves and Silver Palace), a .NET 10 runtime, and a software OpenGL for computers without a GPU driver.</p></div>
 <div class="step"><span class="n">3</span><strong class="title">Run <code>Polylode.exe</code></strong>
   <p>The window follows your Windows language; choose another under <span class="ui">Settings → Language</span> and it switches at once
   (English, 繁體中文, 简体中文, 日本語, 한국어).</p></div>
@@ -73,15 +73,16 @@ Wuthering Waves and finished conversions. The steps below follow the order you u
   <tr><td>Arknights: Endfield</td><td>The install folder</td><td>Builds its asset maps from the install: tens of minutes, in batches. Closing the program part way loses nothing; the next scan carries on.</td></tr>
   <tr><td>Girls' Frontline 2: Exilium</td><td>The install folder</td><td>Indexes the bundles (minutes) and checks which roots are character models.</td></tr>
   <tr><td>Wuthering Waves</td><td>The install folder and your own <b>AES keys file</b></td><td>Reads its character tables out of the archives.</td></tr>
+  <tr><td>Silver Palace</td><td>The install folder, your own <b>AES keys file</b> (and optional <code>.usmap</code> mappings file)</td><td>Mounts the encrypted Unreal Engine 5.4 archives with CUE4Parse and verifies each character's skeletal mesh parts (body, head, hair, accessories).</td></tr>
 </table>
-<h3>Wuthering Waves' AES keys</h3>
-<p>Its files are encrypted and need the key for your client version, which the program cannot carry. A keys file is a JSON with
-<code>mainKey</code> and <code>dynamicKeys</code>.</p>
+<h3>Wuthering Waves and Silver Palace AES keys</h3>
+<p>Both games' archives are encrypted and need the keys for your client version, which the program cannot carry. A keys file is a JSON with
+<code>mainKey</code> and <code>dynamicKeys</code>. Silver Palace also accepts an optional <code>.usmap</code> mappings file for unversioned properties.</p>
 <div class="step"><span class="n">1</span><strong class="title">Put it where the program looks</strong>
-  <p>Before the first preview or export it looks for a keys file you already have: beside the program, in its data folder, in the install folder
-  and the one above it, in Downloads, Documents and Desktop.</p></div>
+  <p>Before the first scan, preview or export it looks for a keys file you already have: beside the program, in its data folder, in the install folder
+  and the one above it, in Downloads, Documents and Desktop (matching filenames containing <code>silver</code> for Silver Palace).</p></div>
 <div class="step"><span class="n">2</span><strong class="title">Otherwise a dialog explains it</strong>
-  <p>Choose your keys file, or paste the key (<code>0x</code> and 64 hexadecimal digits) and it is saved as a keys file. Either way it is remembered.</p></div>
+  <p>Choose your keys file, or paste the key (<code>0x</code> and 64 hexadecimal digits, or JSON) and it is saved as a keys file. Either way it is remembered.</p></div>
 
 <h2 id="scan">4. Scanning an install</h2>
 <div class="step"><span class="n">1</span><strong class="title">Open the game's page and press <span class="ui">Scan install</span></strong>
@@ -98,8 +99,8 @@ Wuthering Waves and finished conversions. The steps below follow the order you u
   Each model is framed whole and centred when it loads.</p></div>
 <div class="step"><span class="n">3</span><strong class="title">Look around</strong>
   <p><kbd>Left-drag</kbd> turns, <kbd>right-drag</kbd> pans, the <kbd>wheel</kbd> zooms.</p></div>
-<div class="step"><span class="n">4</span><strong class="title">After an update, press <span class="ui">Convert again</span></strong>
-  <p>A preview stays as it was first made. <span class="ui">Convert again</span> makes it anew after Polylode or the game is updated; the new one
+<div class="step"><span class="n">4</span><strong class="title">Save GLB or press <span class="ui">Convert again</span></strong>
+  <p>A preview stays as it was first made. <span class="ui">Save GLB</span> copies the cached original <code>.glb</code> directly to a chosen file. <span class="ui">Convert again</span> makes it anew after Polylode or the game is updated; the new one
   replaces the cached one only once it is done.</p></div>
 <figure><img src="images/preview.png" alt="The model list and a preview"><figcaption>The model list and its preview, framed to the model</figcaption></figure>
 
@@ -111,7 +112,7 @@ Wuthering Waves and finished conversions. The steps below follow the order you u
   counts models; the one below it shows the step of the model being written. Closing the window while an export runs asks first.</p></div>
 <div class="step"><span class="n">3</span><strong class="title">Collect the files</strong>
   <p>They are in <code>&lt;output&gt;\&lt;game&gt;\&lt;model id&gt;\</code>, textures embedded; the <code>.json</code> beside them keeps the bone paths and
-  each material's native values.</p></div>
+  each material's native values. For Silver Palace, formal exports also include the <code>.shaders</code> folder and referenced textures (<code>texture_maps.json</code>) by default, plus standard glTF MRA/normal maps in new <code>.glb</code> files.</p></div>
 
 <h2 id="open">7. Opening the exported files</h2>
 <table>
@@ -192,7 +193,7 @@ zoom and switch its poses there.</p>
 <h2 id="trouble">10. Troubleshooting</h2>
 <table>
   <tr><th>What you see</th><th>What to do</th></tr>
-  <tr><td>A dialog or file picker opens before a scan, preview or export</td><td>A tool the conversion needs is not set and was not found where the program looks. For Wuthering Waves it is the AES keys file: choose it or paste the key; it is remembered.</td></tr>
+  <tr><td>A dialog or file picker opens before a scan, preview or export</td><td>A tool the conversion needs is not set and was not found where the program looks. For Wuthering Waves and Silver Palace it is the AES keys file: choose it or paste the key; it is remembered.</td></tr>
   <tr><td>"“…” is not set" or "“…” does not exist" in the log</td><td>Fix that path under <span class="ui">Settings</span>.</td></tr>
   <tr><td>No <code>.blend</code> written</td><td>Set the Blender executable under <span class="ui">Settings</span>.</td></tr>
   <tr><td>"This file's size could not be measured" in the viewer</td><td>Its extent could not be read (an FBX 7.5 file, for one); the view is at the origin, zoom with the wheel.</td></tr>

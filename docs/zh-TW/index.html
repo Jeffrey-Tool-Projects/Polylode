@@ -38,13 +38,13 @@
 <main>
 <h1>Polylode 使用教學</h1>
 <p class="lead">Polylode 會從你電腦上已安裝的遊戲讀出角色模型，寫成帶貼圖與骨架的 glTF（<code>.glb</code>）、FBX 與 Blender（<code>.blend</code>）檔。
-目前支援《明日方舟：終末地》、《少女前線 2：追放》、《鳴潮》，以及已轉換好的模型。下面照實際使用的順序一步一步說明。</p>
+目前支援《明日方舟：終末地》、《少女前線 2：追放》、《鳴潮》、《白銀之城》（Silver Palace），以及已轉換好的模型。下面照實際使用的順序一步一步說明。</p>
 
 <h2 id="download">1. 下載與啟動</h2>
 <div class="step"><span class="n">1</span><strong class="title">下載</strong>
   <p>到 <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases">Releases</a> 下載最新的 <code>Polylode-&lt;版本&gt;-windows-x64.zip</code>。</p></div>
 <div class="step"><span class="n">2</span><strong class="title">解壓縮</strong>
-  <p>解壓到任何資料夾都可以，例如 <code>D:\Tools\Polylode</code>。不需要安裝，裡面已經附上需要的工具：AnimeStudio（終末地用）、鳴潮讀取器、.NET 10 執行環境，
+  <p>解壓到任何資料夾都可以，例如 <code>D:\Tools\Polylode</code>。不需要安裝，裡面已經附上需要的工具：AnimeStudio（終末地用）、Unreal 讀取器（鳴潮與白銀之城用）、.NET 10 執行環境，
   以及給沒有顯示卡驅動的電腦用的軟體 OpenGL。</p></div>
 <div class="step"><span class="n">3</span><strong class="title">執行 <code>Polylode.exe</code></strong>
   <p>視窗語言預設跟隨 Windows；要換的話到 <span class="ui">設定 → 語言</span>，切換後立即生效（English、繁體中文、简体中文、日本語、한국어）。</p></div>
@@ -69,13 +69,14 @@
   <tr><td>明日方舟：終末地</td><td>只要安裝資料夾</td><td>從安裝建立資產對照表，要數十分鐘，分批進行；中途關掉不會損失，下次掃描接著做。</td></tr>
   <tr><td>少女前線 2：追放</td><td>只要安裝資料夾</td><td>建立 bundle 索引（幾分鐘），並檢查哪些根節點是角色模型。</td></tr>
   <tr><td>鳴潮</td><td>安裝資料夾＋你自己的 <b>AES 金鑰檔</b></td><td>從封存檔讀出角色表。</td></tr>
+  <tr><td>白銀之城（Silver Palace）</td><td>安裝資料夾＋你自己的 <b>AES 金鑰檔</b>（選填 <code>.usmap</code> 映射檔）</td><td>以 CUE4Parse 掛載加密的 UE 5.4 封存檔，並驗證各角色的骨骼網格部件（身體、頭部、頭髮、配件）。</td></tr>
 </table>
-<h3>鳴潮的 AES 金鑰</h3>
-<p>鳴潮的檔案是加密的，需要符合你遊戲版本的金鑰；程式不能附帶它。金鑰檔是一個 JSON，含 <code>mainKey</code> 與 <code>dynamicKeys</code>。</p>
+<h3>鳴潮與白銀之城的 AES 金鑰</h3>
+<p>兩款遊戲的檔案都是加密的，需要符合你遊戲版本的金鑰；程式不能附帶它。金鑰檔是一個 JSON，含 <code>mainKey</code> 與 <code>dynamicKeys</code>。白銀之城若遇未帶版本屬性，可另提供選填的 <code>.usmap</code> 映射檔。</p>
 <div class="step"><span class="n">1</span><strong class="title">放到程式找得到的地方</strong>
-  <p>第一次預覽或匯出前，程式會在這些地方找已有的金鑰檔：程式旁邊、它的資料夾、遊戲安裝資料夾與上一層、下載、文件、桌面。找到就直接用。</p></div>
+  <p>第一次掃描、預覽或匯出前，程式會在這些地方找已有的金鑰檔：程式旁邊、它的資料夾、遊戲安裝資料夾與上一層、下載、文件、桌面（白銀之城會比對檔名含 <code>silver</code> 的檔案）。找到就直接用。</p></div>
 <div class="step"><span class="n">2</span><strong class="title">找不到時會跳出說明</strong>
-  <p>對話框會說明需要什麼。你可以選金鑰檔，或直接貼上金鑰（<code>0x</code> 加 64 個十六進位字元），程式會存成金鑰檔，之後記住。</p></div>
+  <p>對話框會說明需要什麼。你可以選金鑰檔，或直接貼上金鑰（<code>0x</code> 加 64 個十六進位字元，或 JSON），程式會存成金鑰檔，之後記住。</p></div>
 
 <h2 id="scan">4. 掃描安裝</h2>
 <div class="step"><span class="n">1</span><strong class="title">打開遊戲的分頁，按 <span class="ui">掃描安裝</span></strong>
@@ -91,8 +92,8 @@
   <p>第一次預覽會先轉換（幾秒到一分鐘，有自己的進度條）；之後選到這一列就直接從快取顯示。模型載入時會自動置中並框住整個模型。</p></div>
 <div class="step"><span class="n">3</span><strong class="title">操作</strong>
   <p><kbd>左鍵拖曳</kbd> 旋轉、<kbd>右鍵拖曳</kbd> 平移、<kbd>滾輪</kbd> 縮放。</p></div>
-<div class="step"><span class="n">4</span><strong class="title">更新後按 <span class="ui">重新轉換</span></strong>
-  <p>預覽會保持第一次轉換的樣子。更新了 Polylode 或遊戲之後，按 <span class="ui">重新轉換</span> 重做；新的完成才會取代舊的，失敗時舊的仍保留。</p></div>
+<div class="step"><span class="n">4</span><strong class="title">另存 GLB 或按 <span class="ui">重新轉換</span></strong>
+  <p>預覽會保持第一次轉換的樣子。按 <span class="ui">另存 GLB</span> 可直接把快取裡的原始 <code>.glb</code> 存到指定位置。更新了 Polylode 或遊戲之後，按 <span class="ui">重新轉換</span> 重做；新的完成才會取代舊的，失敗時舊的仍保留。</p></div>
 <figure><img src="../images/preview.png" alt="模型清單與預覽"><figcaption>模型清單與預覽，視角自動對準整個模型</figcaption></figure>
 
 <h2 id="export">6. 勾選與匯出</h2>
@@ -102,7 +103,7 @@
   <p>下方佇列一次處理一個：⏳ 等待、▶ 進行中、✓ 已寫出、✗ 失敗（旁邊的記錄會寫原因）。佇列下的進度條數模型，再下面一條顯示正在寫的那個模型的步驟。
   匯出進行中關閉視窗會先詢問。</p></div>
 <div class="step"><span class="n">3</span><strong class="title">到輸出資料夾拿檔案</strong>
-  <p>檔案在 <code>&lt;輸出資料夾&gt;\&lt;遊戲&gt;\&lt;模型編號&gt;\</code>。貼圖都包在檔案裡；旁邊的 <code>.json</code> 記錄骨頭路徑與每個材質的原始數值。</p></div>
+  <p>檔案在 <code>&lt;輸出資料夾&gt;\&lt;遊戲&gt;\&lt;模型編號&gt;\</code>。貼圖都包在檔案裡；旁邊的 <code>.json</code> 記錄骨頭路徑與每個材質的原始數值。白銀之城的正式匯出預設還會附上 <code>.shaders</code> 資料夾與參照貼圖（<code>texture_maps.json</code>），新 <code>.glb</code> 也會寫入標準 MRA／法線貼圖。</p></div>
 
 <h2 id="open">7. 開啟匯出的檔案</h2>
 <table>
@@ -171,7 +172,7 @@ Activity 選單開啟，點一個模型，就能在 Discord 裡轉動、縮放�
 <h2 id="trouble">10. 疑難排解</h2>
 <table>
   <tr><th>狀況</th><th>處理</th></tr>
-  <tr><td>掃描、預覽或匯出前跳出對話框或選檔視窗</td><td>缺少轉換需要的工具，而且程式在常用位置找不到。鳴潮通常是 AES 金鑰檔：選金鑰檔或貼上金鑰，之後會記住。</td></tr>
+  <tr><td>掃描、預覽或匯出前跳出對話框或選檔視窗</td><td>缺少轉換需要的工具，而且程式在常用位置找不到。鳴潮與白銀之城通常是 AES 金鑰檔：選金鑰檔或貼上金鑰，之後會記住。</td></tr>
   <tr><td>記錄出現「「…」還沒有設定」或「「…」不存在」</td><td>到 <span class="ui">設定</span> 修正那個路徑。</td></tr>
   <tr><td>沒有寫出 <code>.blend</code></td><td>到 <span class="ui">設定</span> 指定 Blender 執行檔。</td></tr>
   <tr><td>檢視器顯示「量不到這個檔案的大小」</td><td>讀不到檔案範圍（例如 FBX 7.5），視角放在原點，用滾輪縮放。</td></tr>

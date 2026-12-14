@@ -12,7 +12,8 @@ Windows desktop program with a window, a preview you can turn with the mouse, an
 |---|---|---|
 | Arknights: Endfield | Every playable character prefab | The asset maps are built from your install on the first scan (in checked, resumable batches) and again after a game update |
 | Girls' Frontline 2: Exilium | Every playable character's outfits | Only roots with their own skinned mesh and a whole human skeleton are listed (no pets, props or empty variants). From 3.0 on, a character prefab leaves its meshes empty and its `RoleMeshRes` names them by asset path; they are put back the way the game finds them, through its Addressables catalog, never by name. An outfit with swappable parts is shown as the game dresses it by default; the other versions and lower detail levels are in the FBX and .blend, hidden (the .glb holds only what is shown: Blender and most viewers ignore glTF's hidden flag) |
-| Wuthering Waves | Every playable character's display models | Needs your AES keys file; the game-file reader (built from `tools/wuwa_cli`) comes with the program; each material section (hair, face, upper body…) is its own part |
+| Wuthering Waves | Every playable character's display models | Needs your AES keys file; the Unreal Engine game-file reader (built from `tools/wuwa_cli`) comes with the program; each material section (hair, face, upper body…) is its own part |
+| Silver Palace | Every playable character's hero models (and user-supplied interchange scenes) | Needs your AES keys file (and an optional `.usmap` mappings file for unversioned properties); uses the bundled Unreal Engine reader (`tools/wuwa_cli`); assembles body, head, hair and accessories into one model, writes standard glTF MRA/normal maps, and includes the `.shaders` bundle and referenced textures (`texture_maps.json`) by default (`docs/silver_preview.md`) |
 | Existing conversions | Finished models in `*_Converted` folders | Copied out after checking each file's SHA-256 |
 
 ## Screenshots
@@ -49,7 +50,9 @@ The English window, taken from a real scan and preview with `tools/screenshots.p
   into the texture beneath it; the `.blend` keeps real layers. Wuthering Waves' cut-out coverage comes from running the game's own compiled shader, and its parallax fur is built as layers of strands. Endfield's effect materials (wings, glows) are run through the game's own compiled shader and baked, and emission maps are written as emission; a material that cannot be drawn is made invisible and logged, never drawn grey. Eyes follow each game's own eye program: Endfield's iris highlight and matcap and GF2's eye program are baked into the eye's texture for glTF/FBX (seen head-on), Wuthering Waves' eye highlights come from running the eye's compiled base pass into a lit base colour and an unlit emission; the preview draws all three, and the FBX sidecar keeps the unbaked map and the program's values.
 - **Preview before exporting.** Select a row and press Preview (or double-click): the model is converted to `.glb`
   into a cache and shown beside the list — left-drag turns, right-drag pans, the wheel zooms. A character's poses and
-  its expressions have a menu each, an expression held over the pose. **Convert again** makes it anew, after this program or the game files are updated.
+  its expressions have a menu each, an expression held over the pose. **Save GLB** saves the cached original `.glb`
+  directly, and **Convert again** makes it anew after this program or the game files are updated. Silver Palace models
+  also offer a dedicated material preview mode alongside the studio view (`docs/silver_preview.md`).
 - **Model viewer.** Lists every model in your output folder and opens any `.glb`, `.gltf`, `.fbx` or `.obj`
   (dropped, chosen, or passed as `Polylode.exe <file>` so it can be your "Open with" program): front, back, side
   and top views, wireframe, light or dark background, light strength, and what a glTF holds. Listed models can be
@@ -65,7 +68,7 @@ The English window, taken from a real scan and preview with `tools/screenshots.p
 
 Take the latest `Polylode-<version>-windows-x64.zip` from the
 [Releases](https://github.com/Jeffrey-Tool-Projects/Polylode/releases) page, unzip it anywhere and run `Polylode.exe`. It carries everything it needs:
-AnimeStudio (for Endfield), the Wuthering Waves reader, a .NET 10 runtime, the glTF importer and a software OpenGL for computers without a GPU
+AnimeStudio (for Endfield), the Unreal Engine reader (for Wuthering Waves and Silver Palace), a .NET 10 runtime, the glTF importer and a software OpenGL for computers without a GPU
 driver.
 
 Requirements: Windows 10 or 11, 64-bit. Blender 4.x or 5.x only for `.blend`.
@@ -85,17 +88,20 @@ asset maps, GF2 index and stores are moved over on the first start, so nothing i
 - **Export formats** — `.glb`, FBX and `.blend`; tick any of them.
 - **Poses** and **Expressions** — a character's display poses, and its expressions (shape keys; Endfield's face
   controls and presets), written into its `.glb` as animations of their own; each can be turned off.
-- **Character shading** — off unless ticked: the character's shader data beside each export (`<model>.shaders`) and,
-  with Blender set, a shaded `.blend` (minutes a model).
+- **Character shading** — for Silver Palace, **Silver Palace — include character shaders and textures** is on by default:
+  every formal export also writes `<model>.shaders` (with referenced textures and `texture_maps.json`) and, with Blender
+  set, a `.shaded.blend`. For Endfield, GF2 and Wuthering Waves, Blender character shading stays off unless ticked
+  (minutes a model).
 - **Exports at once** — how many models the export queue converts side by side (1–4, two by default).
 - **Blender executable** — optional. Needed only for `.blend`; when it is set, every `.glb` and FBX is also read
   back in Blender as a check.
 - **Install folders** — may stay empty: a scan asks for each one and offers the copies it finds in your Steam
   libraries. The folder may be the game's, the one above it or one inside its data. A ✓ marks a path that is there.
-- **Tools** — leave them empty to use what the program carries: AnimeStudio (Endfield), the Wuthering Waves reader
-  and the .NET runtime. Wuthering Waves also needs your **AES keys file** (a JSON with `mainKey` and `dynamicKeys`
-  for your client version): its files are encrypted, and the key is yours, not something the program can carry.
-  Before the first preview or export it looks for a keys file you already have — beside the program, in its data folder, in the install folder and the one above it, in Downloads, Documents and Desktop — and asks only when it finds none.
+- **Tools** — leave them empty to use what the program carries: AnimeStudio (Endfield), the Unreal Engine reader
+  (Wuthering Waves and Silver Palace) and the .NET runtime. Both Wuthering Waves and Silver Palace need your own **AES
+  keys file** (a JSON with `mainKey` and `dynamicKeys` for your client version; Silver Palace also accepts an optional
+  `.usmap` mappings file): their files are encrypted, and the key is yours, not something the program can carry.
+  Before the first scan, preview or export it looks for a keys file you already have — beside the program, in its data folder, in the install folder and the one above it, in Downloads, Documents and Desktop (matching filenames containing `silver` for Silver Palace) — and asks only when it finds none.
 
 ### 3. Scanning
 
@@ -106,6 +112,7 @@ can. What a first scan costs:
   part way loses nothing; the next scan carries on.
 - **Girls' Frontline 2** indexes the bundles (minutes) and checks which roots are character models.
 - **Wuthering Waves** reads its character tables out of the archives.
+- **Silver Palace** mounts its encrypted archives with CUE4Parse using your AES keys (and optional `.usmap`) and verifies each character's skeletal mesh parts.
 
 Later scans reuse all of it until the game updates. Scan again after an update; a GF2 preview or export says so
 when the install changed since its scan.
@@ -121,7 +128,7 @@ A character with poses plays the first, and the **Pose** menu under the view swi
 each pose where it places the character. Its expressions are in an **Expression** menu of their own ("None" first): the
 one chosen is held over the pose, so a pose and an expression can be seen together.
 
-A preview stays as it was first made. **Convert again** converts the selected row anew — after updating Polylode
+A preview stays as it was first made. **Save GLB** copies the previewed original `.glb` directly to a chosen file. **Convert again** converts the selected row anew — after updating Polylode
 or the game — and replaces the cached one once the new one is done; until then the earlier one is kept.
 
 ### 5. Exporting
@@ -198,7 +205,7 @@ viewer and Discord's Embedded App SDK (with their licences): an Activity reaches
 
 ### Troubleshooting
 
-- **A dialog or a file picker opens before a scan, preview or export** — a tool the conversion cannot run without is not set, and none was found where the program looks. For Wuthering Waves it is the AES keys file: the dialog says what it is; choose your keys file, or paste the key (`0x` and 64 hexadecimal digits) and it is saved as a keys file. Either way it is remembered.
+- **A dialog or a file picker opens before a scan, preview or export** — a tool the conversion cannot run without is not set, and none was found where the program looks. For Wuthering Waves and Silver Palace it is the AES keys file: the dialog says what it is; choose your keys file, or paste the key (`0x` and 64 hexadecimal digits, or JSON) and it is saved as a keys file. Either way it is remembered.
 - **"“…” is not set" or "“…” does not exist"** in the log — fix that path under **Settings**.
 - **"This file's size could not be measured"** — the viewer could not read the file's extent (an FBX 7.5 file, for
   one); the view is at the origin, zoom with the wheel.
@@ -223,7 +230,7 @@ The build compiles with Nuitka (a C compiler is needed: Visual Studio's), copies
 `Polylode.exe --selftest`, which loads every converter, the preview's QML and a real `.glb`; the build fails if any
 of it is missing.
 
-The Wuthering Waves reader the program carries is built by `tools/wuwa_cli/build.ps1` (see its `README.md`) and
+The Unreal Engine reader (for Wuthering Waves and Silver Palace) that the program carries is built by `tools/wuwa_cli/build.ps1` (see its `README.md`) and
 given to the build with `--wuwa-reader`; the workflows do both. `tools/screenshots.py` takes the screenshots above
 again, through the window's own scan and preview.
 
@@ -243,8 +250,9 @@ polylode/extractor/      the window, scans, jobs, preview, viewer, languages
 polylode/endfield/       Arknights: Endfield — asset maps, conversion, FBX scene
 polylode/gf2/            Girls' Frontline 2 — bundles, playable roster, conversion, eye-layer bake
 polylode/wuthering_waves/  Wuthering Waves — role tables, display-model assembly
+polylode/silver_palace/    Silver Palace — archive reading, hero model assembly, scene conversion
 polylode/interchange/    the glTF and FBX writers (no Blender)
-tools/                   Blender scripts, the icon, the FBX SDK check, the WuWa reader's source, AnimeStudio
+tools/                   Blender scripts, the icon, the FBX SDK check, the UE reader's source (WuWa & Silver Palace), AnimeStudio
 tests/                   pytest
 docs/                    screenshots, tool notes, architecture, open items, the README's translations
 build.py, main.py        the packaged program
