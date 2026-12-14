@@ -352,3 +352,11 @@ glTF／FBX 不能走視線，所以把同一個高度場做成幾何：卡片原
   粒子）都把夾到 0 以上的 emissive 乘上它再寫進 `SV_Target0`，只有 primitive 的 `Primitive[42].w` 有值時跳過；沒有 Material 緩衝的 shader 都不讀它。
   給 1 就是遊戲跳過倍率的那條路：材質自己給的 emissive。它不是 pre-exposure——pre-exposure 在 `View[141].y`（`.x` 是 MSAA 取樣數、`.z` 是倒數），
   眼睛的 base pass 不讀（IslandLife §7.1567）。
+
+## Silver Palace
+
+選取啟動器目錄或包含 `SilverPalace/Content/Paks` 的遊戲目錄。掃描器檢查 Content/Paks、Saved/Paks 與 Saved/PersistentDownloadDir/Paks 的 IoStore v7 標頭和公開索引。`Hero` 與 `Shader` 是封包數。`encrypted` 只計這兩類。各類 `Packages` 統計資產套件 ID，略過重複更新與 BulkData。套件可能是貼圖、骨架、材質或其他資產，不能直接當作人物數。掃描不解密也不匯出安裝檔中的內容。
+
+提供有權使用的 Polylode 中介場景時，將 `tools.silver_palace_scenes` 設成場景根目錄，每款造型置於 `<識別碼>/scene.json`，同目錄下保留 JSON 指定的 NPZ 和貼圖。格式範例見 `tests/test_interchange_glb.py` 的 `_scene`。這是 Polylode 的格式，遊戲不會自動產生。掃描記下所有輸入的 SHA-256 摘要，來源有變動須重掃。
+
+匯出可選 GLB 和 FBX。FBX 一併產生 .islandlife.json，選取著色資料時另寫 .shaders/materials.json 與模型。材質包保留提供的貼圖及參數，不包含遊戲編譯的 shader bytecode。此來源尚未支援 .blend。未提供中介場景時角色數為零。

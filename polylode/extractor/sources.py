@@ -245,5 +245,6 @@ def registry() -> dict[str, Source]:
     from .converted_source import ConvertedSource
     from .endfield_source import EndfieldSource
     from .gf2_source import GF2Source
+    from .silver_palace_source import SilverPalaceSource
     from .wuwa_source import WuwaSource
-    return {source.id: source for source in (ConvertedSource(), EndfieldSource(), GF2Source(), WuwaSource())}
+    return {source.id: source for source in (ConvertedSource(), EndfieldSource(), GF2Source(), WuwaSource(), SilverPalaceSource())}
