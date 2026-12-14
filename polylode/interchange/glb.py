@@ -171,7 +171,9 @@ def _material(name: str, record: dict, folder: Path, builder: _Builder, gltf: di
     # their glTF resources instead of relying on the conversion cache's paths.
     # and so are the maps an eye's own terms read (``eye.maps``: its unbaked map, matcap, layers, emission)
     eye_maps = list(((record.get("eye") or {}).get("maps") or {}).values())
-    for prop in ("_DiffRampMap", "_ShadowLutTex", "_RampMap", "_RMOTex", "_MetallicGlossMap", *eye_maps):
+    from ..extractor.character_styles import missing_effect_coverage, silver_material
+    surface_maps = ("MRA Map",) if silver_material(record) else ()
+    for prop in ("_DiffRampMap", "_ShadowLutTex", "_RampMap", "_RMOTex", "_MetallicGlossMap", *surface_maps, *eye_maps):
         entry = record["maps"].get(prop)
         if entry is None:
             continue
@@ -220,7 +222,7 @@ def _material(name: str, record: dict, folder: Path, builder: _Builder, gltf: di
     if record.get("constant_color") is not None:
         material["pbrMetallicRoughness"]["baseColorFactor"] = [float(v) for v in record["constant_color"]]
         material["alphaMode"] = "BLEND"
-    if record.get("native_surface_unmapped"):
+    if record.get("native_surface_unmapped") or missing_effect_coverage(record):
         material["pbrMetallicRoughness"]["baseColorFactor"] = [0.0, 0.0, 0.0, 0.0]
         material["alphaMode"] = "BLEND"
     elif base is not None and native.get("BlendMode") == 1 and record.get("blend") is None \

@@ -220,6 +220,13 @@ def apply_material(material, data, folder):
             spec_ramp, _ = ramp(g.clamp(d*vis/(peak_d*peak_v)), .375)
             spec = peak_d*peak_v*fres*spec_ramp
         color = (base*(1-metal)+f0*g.clamp(spec, 0, 10))*diffuse_ramp+base*p["emission"]*emission_mask
+    elif data["family"] == "silver_palace":
+        metal, rough, ao, _ = surface((p["metallic"], 1-p["smoothness"], 1., 1.))
+        shade = 1-g.clamp(p["silverShadow"])*(1-g.cubic(g.clamp((nl+.3)/.8)))
+        gloss = g.clamp(g.dot(normal, g.normalize(light+view)))**g.mix(96., 4., rough)
+        reflectance = g.mix(g.vec(.04), base, metal)
+        diffuse_light = shade*(.65+.22*g.max(nl, 0.))
+        color = (base*(1-.65*metal)*diffuse_light+reflectance*gloss)*g.mix(.4, 1., ao)
     else:
         view_light = .5*(g.dot(light, view)*(1-g.op("ABSOLUTE", view[1]))+1)
         threshold = (1-g.clamp(g.dot(normal, view)))*g.mix(p["backShadowOffset"], p["frontShadowOffset"], view_light)+p["shadowProcess"]
@@ -244,7 +251,9 @@ def apply_material(material, data, folder):
     output = next((n for n in tree.nodes if n.type == "OUTPUT_MATERIAL" and n.is_active_output), None)
     output = output if output is not None else g.node("ShaderNodeOutputMaterial")
     shader = emission.outputs[0]
-    if data["alphaMode"] != "OPAQUE":
+    if data.get("missingEffectCoverage"):
+        shader = g.node("ShaderNodeBsdfTransparent").outputs[0]
+    elif data["alphaMode"] != "OPAQUE":
         if data["alphaMode"] == "MASK":
             alpha = 1-g.op("LESS_THAN", alpha, data["alphaCutoff"])
         transparent = g.node("ShaderNodeBsdfTransparent")

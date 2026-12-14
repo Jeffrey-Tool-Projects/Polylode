@@ -4,6 +4,8 @@ import QtQuick3D
 CustomMaterial {
     property var original
     property int game: 1
+    property bool missingEffectCoverage: false
+    property real silverShadow: 0.55
     property string sourceFamily: ""
     property bool rampAvailable: false
     property bool surfaceAvailable: false
@@ -21,7 +23,8 @@ CustomMaterial {
     property TextureInput baseMap: TextureInput { texture: Texture { source: "" } }
     property TextureInput rampMap: TextureInput { texture: Texture { source: ""; tilingModeHorizontal: Texture.ClampToEdge; tilingModeVertical: Texture.ClampToEdge } }
     property bool hasRamp: rampAvailable && ((game === 1 && sourceFamily === "endfield") || (game === 2 && sourceFamily === "gf2"))
-    property bool hasSurface: surfaceAvailable && ((game === 1 && sourceFamily === "endfield") || (game === 2 && sourceFamily === "gf2"))
+    property bool hasSurface: surfaceAvailable && ((game === 1 && sourceFamily === "endfield") ||
+        (game === 2 && sourceFamily === "gf2") || (game === 4 && sourceFamily === "silver_palace"))
     property real emission: 0
     property real backShadowOffset: -0.1
     property real frontShadowOffset: 0.4

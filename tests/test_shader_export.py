@@ -15,13 +15,78 @@ def fixture(tmp_path, family="endfield"):
     from test_interchange_glb import _scene
     document, arrays = _scene(tmp_path)
     for material in document["materials"].values():
-        if family == "wuwa":
+        if family == "silver_palace":
+            material["source_package"] = "SilverPalace/Content/Test"
+            material["native_material"] = {"Scalars": {"Shadow Intensity": .37}}
+        elif family == "wuwa":
             material["native_material"] = {"Scalars": {"ShadowProcess": .37}}
         else:
             material["shader"] = "HGRP/CharacterNPR" if family == "endfield" else "gf_shader/pbr/character/uber"
     path = tmp_path / "model.glb"
     glb.write(document, arrays, tmp_path, path)
     return path
+
+
+def test_legacy_silver_surface_requires_matching_local_material_and_texture(tmp_path, monkeypatch):
+    import hashlib
+    from polylode.core import paths
+    from polylode.extractor.character_styles import cached_silver_surface
+
+    monkeypatch.setattr(paths, "derived_root", lambda: tmp_path)
+    cache = tmp_path / "assets_cache"
+    case = cache / "silver_palace/cases/Test"
+    case.mkdir(parents=True)
+    surface = cache / "silver_palace/source/map.png"
+    surface.parent.mkdir()
+    surface.write_bytes(b"test texture")
+    info = {"file": "../../source/map.png", "sha256": hashlib.sha256(surface.read_bytes()).hexdigest()}
+    material = {"source_json_sha256": "a"*64, "maps": {"MRA Map": info}}
+    (case / "source_document.json").write_text(json.dumps({"materials": {"slot": material}}))
+    path = cache / "extractor/preview/v15/silver_palace/Test/Test.glb"
+    lookup = cached_silver_surface(path)
+    assert lookup("slot", material) == surface.resolve().as_uri()
+    assert not lookup("slot", dict(material, source_json_sha256="b"*64))
+    assert not cached_silver_surface(tmp_path / "Test.glb")("slot", material)
+    surface.write_bytes(b"stale")
+    assert not cached_silver_surface(path)("slot", material)
+
+
+def test_silver_material_recognition_and_effect_coverage():
+    from polylode.extractor.character_styles import native_style
+
+    record = {"source_package": "SilverPalace/Content/Test", "native_material": {"BlendMode": 2},
+              "base": "T_BaseMap_White", "profile": "base_texture_inferred",
+              "maps": {"FireTex": {}, "FireStrength": {}, "T_BaseMap_White": {}}}
+    style = native_style(record)
+    assert style["family"] == "silver_palace" and style["missingEffectCoverage"]
+    assert not native_style(dict(record, base="BaseMap"))["missingEffectCoverage"]
+    assert not native_style(dict(record, maps={"T_BaseMap_White": {}}))["missingEffectCoverage"]
+    assert native_style(dict(record, source_package="Wuthering/Content/Test"))["family"] == "wuwa"
+    assert not native_style(dict(record, source_package="Wuthering/Content/Test")).get("missingEffectCoverage")
+
+
+def test_silver_shader_bundle_keeps_mra_and_hides_only_unmapped_effect(tmp_path):
+    from test_interchange_glb import _scene
+    document, arrays = _scene(tmp_path)
+    first, second = document["materials"].values()
+    for record in (first, second):
+        record["source_package"] = "SilverPalace/Content/Test"
+        record["native_material"] = {"BlendMode": 1, "Scalars": {"Shadow Intensity": .37}}
+        record["cutoff"] = .33
+    first["maps"]["MRA Map"] = dict(next(iter(first["maps"].values())), srgb=False)
+    second.update(base="T_BaseMap_White", profile="base_texture_inferred")
+    second["maps"] = {k: dict(first["maps"]["MRA Map"]) for k in ("T_BaseMap_White", "Central Tex", "SwirlMap")}
+    model = tmp_path / "material.glb"
+    glb.write(document, arrays, tmp_path, model)
+    data, _ = read(model)
+    assert data["materials"][0]["alphaMode"] == "MASK"
+    assert data["materials"][1]["alphaMode"] == "BLEND"
+    assert data["materials"][1]["pbrMetallicRoughness"]["baseColorFactor"][3] == 0
+    bundle = shader_export.write_bundle(model, tmp_path / "shader")
+    body, effect = json.loads((bundle / "materials.json").read_text(encoding="utf-8"))["materials"]
+    assert body["family"] == "silver_palace" and body["silverShadow"] == .37
+    assert (bundle / body["surface"]).is_file()
+    assert effect["missingEffectCoverage"]
 
 
 def test_bundle_is_self_contained_and_materials_have_stable_ids(tmp_path):
@@ -77,7 +142,7 @@ def test_shader_export_without_blender_returns_portable_bundle(tmp_path):
     assert any("未設定 Blender" in line for line in log)
 
 
-@pytest.mark.parametrize("family", ["endfield", "gf2", "wuwa"])
+@pytest.mark.parametrize("family", ["endfield", "gf2", "wuwa", "silver_palace"])
 def test_relocated_bundle_builds_packed_blend_and_renders(tmp_path, family):
     blender = os.environ.get("BLENDER_EXE") or shutil.which("blender")
     if not blender:
