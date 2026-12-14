@@ -388,7 +388,8 @@ class SourcePage(QWidget):
         from . import bundled
         settings = self.window_.settings
         for spec in (spec for spec in self.source.paths if spec.required and not spec.install
-                     and not (skip_keys and spec.key == "wuwa_keys")):
+                     and not (skip_keys and spec.key == "wuwa_keys")
+                     and not (spec.key == "silver_palace_keys" and settings.tool("silver_palace_scenes"))):
             current = settings.tool(spec.key)
             if current is not None and (current.is_dir() if spec.kind == "dir" else current.is_file()):
                 continue

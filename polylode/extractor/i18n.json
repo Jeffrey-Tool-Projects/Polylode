@@ -1,4 +1,28 @@
 {
+ "另存 GLB": {
+  "en": "Save GLB as…",
+  "zh-CN": "另存 GLB",
+  "ja": "GLB を別名で保存",
+  "ko": "GLB로 저장"
+ },
+ "保留原始 GLB 內容，不套用預覽燈光或當前姿勢": {
+  "en": "Keep the original GLB without applying preview lighting or the current pose",
+  "zh-CN": "保留原始 GLB 内容，不应用预览灯光或当前姿势",
+  "ja": "プレビュー照明や現在のポーズを適用せずに元の GLB を保存します",
+  "ko": "미리보기 조명이나 현재 포즈를 적용하지 않고 원본 GLB를 저장합니다"
+ },
+ "請選擇另一個 GLB 檔案": {
+  "en": "Choose a different GLB file",
+  "zh-CN": "请选择另一个 GLB 文件",
+  "ja": "別の GLB ファイルを選択してください",
+  "ko": "다른 GLB 파일을 선택하세요"
+ },
+ "GLB 格式錯誤或檔案不完整": {
+  "en": "Invalid or incomplete GLB file",
+  "zh-CN": "GLB 格式错误或文件不完整",
+  "ja": "GLB ファイルが無効または不完全です",
+  "ko": "GLB 파일이 잘못되었거나 불완전합니다"
+ },
  "角色模型匯出工具": {
   "en": "Polylode — Character Model Extractor",
   "zh-CN": "角色模型导出工具",
@@ -2272,5 +2296,35 @@
     "zh-CN": "读取骨架与动画蓝图的 RBF 修正",
     "ja": "スケルトンとアニメーションブループリントの RBF 補正を読み込み中",
     "ko": "스켈레톤과 애니메이션 블루프린트의 RBF 보정 읽는 중"
+  },
+  "以 CUE4Parse 掛載 Silver Palace 封存檔": {
+    "en": "Mounting Silver Palace archives with CUE4Parse",
+    "zh-CN": "以 CUE4Parse 挂载 Silver Palace 封存档",
+    "ja": "CUE4Parse で Silver Palace のアーカイブをマウント中",
+    "ko": "CUE4Parse로 Silver Palace 아카이브 마운트 중"
+  },
+  "檢查已掛載的角色骨骼網格": {
+    "en": "Checking mounted character skeletal meshes",
+    "zh-CN": "检查已挂载的角色骨骼网格",
+    "ja": "マウント済みのキャラクタースケルタルメッシュを確認中",
+    "ko": "마운트된 캐릭터 스켈레탈 메시 확인 중"
+  },
+  "以 CUE4Parse 匯出 {0}": {
+    "en": "Exporting {0} with CUE4Parse",
+    "zh-CN": "以 CUE4Parse 导出 {0}",
+    "ja": "CUE4Parse で {0} を書き出し中",
+    "ko": "CUE4Parse로 {0} 내보내는 중"
+  },
+  "讀取材質與貼圖色彩空間": {
+    "en": "Reading material and texture colour spaces",
+    "zh-CN": "读取材质与贴图色彩空间",
+    "ja": "マテリアルとテクスチャの色空間を読み込み中",
+    "ko": "머티리얼 및 텍스처 색 공간 읽는 중"
+  },
+  "建立 Polylode 中介場景": {
+    "en": "Building Polylode interchange scene",
+    "zh-CN": "建立 Polylode 中介场景",
+    "ja": "Polylode 中間シーンを構築中",
+    "ko": "Polylode 중간 씬 생성 중"
   }
 }

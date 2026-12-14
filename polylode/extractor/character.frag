@@ -80,7 +80,7 @@ void MAIN() {
         vec3 linearColor=linearize(sampled.rgb);
         base *= vec4(linearColor,sampled.a);
     }
-    if(base.a < cutoff) discard;
+    if(missingEffectCoverage || base.a < cutoff) discard;
     float nl=dot(N,L), nv=max(dot(N,V),0.);
     vec3 color;
     if(game==1) {
@@ -153,6 +153,14 @@ void MAIN() {
             spec=peakD*peakV*fres*rampSample(vec2(clamp(D*vis/(peakD*peakV),0.,1.),.375)).rgb;
         }
         color=(base.rgb*(1.-metal)+f0*clamp(spec,0.,10.))*ramp+base.rgb*emission*rmo.a;
+    } else if(game==4) {
+        // Original soft studio lighting for metal / roughness / occlusion materials.
+        vec3 mra=hasSurface ? surfaceSample(uv).rgb : vec3(metallic,1.-smoothness,1.);
+        float shade=1.-clamp(silverShadow,0.,1.)*(1.-smoothstep(-.3,.5,nl));
+        float gloss=pow(clamp(dot(N,normalize(L+V)),0.,1.),mix(96.,4.,mra.g));
+        vec3 reflectance=mix(vec3(.04),base.rgb,mra.r);
+        float diffuseLight=shade*(.65+.22*max(nl,0.));
+        color=(base.rgb*(1.-.65*mra.r)*diffuseLight+reflectance*gloss)*mix(.4,1.,mra.b);
     } else {
         // M_Char_Com 295CCDA... base pass, lines 196–237; KuroToon
         // F42E... diffuse, lines 353–434. Screen shadows/AO neutralized.

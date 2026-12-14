@@ -6,12 +6,14 @@ adapter checks every primitive count before replacing any material.
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import struct
 from pathlib import Path
 
 STYLES = (("studio", "攝影棚"), ("endfield", "終末地角色著色"),
-          ("gf2", "少女前線 2 角色著色"), ("wuwa", "鳴潮角色著色"))
+          ("gf2", "少女前線 2 角色著色"), ("wuwa", "鳴潮角色著色"),
+          ("silver_palace", "白銀之城角色著色"))
 LIMITS = "角色著色預覽改編；不含遊戲場景後製、投影與頭髮專用效果"
 WUWA_PARAMETERS = {"backShadowOffset": ("BackShadowProcessOffset", -.1),
                    "frontShadowOffset": ("FrontShadowProcessOffset", .4),
@@ -39,6 +41,39 @@ def _descriptors(path: Path) -> list:
     return [[materials[p["material"]] if "material" in p else {}
              for p in document["meshes"][document["nodes"][node]["mesh"]]["primitives"]]
             for node in mesh_nodes(document, blob)]
+
+
+def cached_silver_surface(path: Path):
+    """Resolve a pre-embedded MRA reference only inside this installation's preview cache."""
+    from ..core.paths import derived_root
+
+    cache = (derived_root() / "assets_cache").resolve()
+    assets = cache / "silver_palace"
+    case = assets / "cases" / path.stem
+    records = {}
+    try:
+        rel = path.resolve().relative_to(cache / "extractor" / "preview")
+        if (len(rel.parts) == 4 and rel.parts[1:3] == ("silver_palace", path.stem)
+                and case.resolve().is_relative_to(assets)):
+            records = json.loads((case / "source_document.json").read_bytes())["materials"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+    def lookup(name, native):
+        try:
+            record = records[name]
+            if not native.get("source_json_sha256") or native["source_json_sha256"] != record["source_json_sha256"]:
+                return ""
+            info = record["maps"]["MRA Map"]
+            image = (case / info["file"]).resolve()
+            if (image.is_relative_to(assets / "source") and image.suffix.lower() == ".png"
+                    and hashlib.sha256(image.read_bytes()).hexdigest() == info["sha256"]):
+                return image.as_uri()
+        except (OSError, KeyError, TypeError, ValueError):
+            pass
+        return ""
+
+    return lookup
 
 
 def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, bytes, list]:
@@ -71,6 +106,7 @@ def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, b
         return candidate.resolve().as_uri() if candidate.is_file() else ""
 
     materials = []
+    silver_lookup = None
     for index, material in enumerate(document.get("materials", [])):
         native = material.get("extras", {})
         pbr = material.get("pbrMetallicRoughness", {})
@@ -79,6 +115,13 @@ def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, b
         maps = native.get("maps", {})
         style = native_style(native, pbr)
         eye = eye_style(native)
+        surface = maps.get(style.pop("surfaceMap"))
+        if style["family"] == "silver_palace" and surface and "texture" not in surface:
+            if silver_lookup is None:
+                silver_lookup = cached_silver_surface(path)
+            surface_uri = silver_lookup(material.get("name"), native)
+        else:
+            surface_uri = texture(surface)
         materials.append({"id": index, "name": material.get("name", str(index)),
                           "baseColor": pbr.get("baseColorFactor", [1, 1, 1, 1]),
                           "alphaMode": material.get("alphaMode", "OPAQUE"),
@@ -91,10 +134,23 @@ def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, b
                           "baseUv": [*transform.get("scale", [1, 1]), *transform.get("offset", [0, 0])],
                           "baseRotation": transform.get("rotation", 0),
                           "shadowLut": texture(maps.get(style.pop("shadowLutMap"))),
-                          "surface": texture(maps.get(style.pop("surfaceMap"))),
+                          "surface": surface_uri,
                           **{key: texture(maps.get(prop)) for key, prop in eye.pop("maps").items()},
                           **style, **eye})
     return document, blob, materials
+
+
+def silver_material(record: dict) -> bool:
+    return (record.get("source_package") or "").replace("\\", "/").startswith("SilverPalace/Content/")
+
+
+def missing_effect_coverage(record: dict) -> bool:
+    """A fallback white lookup has no silhouette for these procedural particle cards."""
+    if not silver_material(record) or record.get("profile") != "base_texture_inferred":
+        return False
+    maps = record.get("maps") or {}
+    return (record.get("base") == "T_BaseMap_White" and record.get("alpha_from") not in ("r", "g", "b")
+            and ({"FireTex", "FireStrength"} <= maps.keys() or {"Central Tex", "SwirlMap"} <= maps.keys()))
 
 
 def native_style(native: dict, pbr: dict | None = None) -> dict:
@@ -110,16 +166,22 @@ def native_style(native: dict, pbr: dict | None = None) -> dict:
     keywords = native.get("keywords", [])
     shader = native.get("shader", "")
     family = ("endfield" if shader.startswith("HGRP/") else "gf2" if shader.startswith("gf_shader/")
-              else "wuwa" if native.get("native_material") else "")
+              else "silver_palace" if silver_material(native) else "wuwa" if native.get("native_material") else "")
     ramp = "_DiffRampMap" if family == "endfield" else "_RampMap"
     if (family == "endfield" and "_DIFF_RAMP_ON" not in keywords) \
             or (family == "gf2" and values.get("_UseRampMap", 0) <= 0) or ramp not in maps:
         ramp = None
-    scalars = native.get("native_material", {}).get("Scalars", {})
+    scalars = (native.get("native_material") or {}).get("Scalars") or {}
     surface = "_MetallicGlossMap" if family == "endfield" else "_RMOTex"
     if (family == "endfield" and "_METALLICSPECGLOSSMAP" not in keywords) or surface not in maps:
         surface = None
-    return {"family": family, "preserveOriginal": shader.endswith("_VFX") or "/vfx/" in shader.lower(),
+    extra = {}
+    if family == "silver_palace":
+        surface = "MRA Map" if "MRA Map" in maps else None
+        extra = {"missingEffectCoverage": missing_effect_coverage(native),
+                 "silverShadow": scalars.get("Shadow Intensity", .55)}
+        scalars = {}
+    return {"family": family, "preserveOriginal": shader.endswith("_VFX") or "/vfx/" in shader.lower(), **extra,
             "rampMap": ramp, "rampSrgb": bool(ramp and maps[ramp].get("srgb")),
             "surfaceMap": surface, "surfaceSrgb": bool(surface and maps[surface].get("srgb")),
             "shadowLutMap": "_ShadowLutTex" if "_SHADOW_LUT_TEX" in keywords and "_ShadowLutTex" in maps else None,

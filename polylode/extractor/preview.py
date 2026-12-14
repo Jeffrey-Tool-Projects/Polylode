@@ -18,7 +18,7 @@ import json
 
 from PySide6.QtCore import QObject, QProcess, Qt, QUrl, Signal
 from PySide6.QtGui import QVector3D, QWindow
-from PySide6.QtWidgets import QComboBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QComboBox, QFileDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout, QWidget
 
 from ..core.paths import derived_root
 from . import settings as S
@@ -552,6 +552,37 @@ class _HostedView:
         return self._root
 
 
+def save_glb_copy(source: Path, target: Path) -> Path:
+    """Stream the original binary glTF, committing only after the complete file was read."""
+    import struct
+    from PySide6.QtCore import QIODevice, QSaveFile
+    from .i18n import tr
+
+    if target.suffix.lower() != ".glb" or source.resolve() == target.resolve():
+        raise ValueError(tr("請選擇另一個 GLB 檔案"))
+    with source.open("rb") as stream:
+        header = stream.read(12)
+        if len(header) != 12 or header[:8] != b"glTF\x02\0\0\0":
+            raise ValueError(tr("GLB 格式錯誤或檔案不完整"))
+        length = struct.unpack_from("<I", header, 8)[0]
+        if length < 20 or source.stat().st_size != length:
+            raise ValueError(tr("GLB 格式錯誤或檔案不完整"))
+        stream.seek(0)
+        output = QSaveFile(str(target))
+        if not output.open(QIODevice.WriteOnly):
+            raise OSError(output.errorString())
+        total = 0
+        while block := stream.read(1024 * 1024):
+            if output.write(block) != len(block):
+                raise OSError(output.errorString())
+            total += len(block)
+        if total != length:
+            raise ValueError(tr("GLB 格式錯誤或檔案不完整"))
+        if not output.commit():
+            raise OSError(output.errorString())
+    return target
+
+
 class PreviewPanel(QWidget):
     """The turnable view of one model and a line saying what is shown.
 
@@ -613,7 +644,13 @@ class PreviewPanel(QWidget):
             self.style_list.addItem(label, ident)
         self.style_list.currentIndexChanged.connect(
             lambda _index: self.root.setProperty("characterStyle", self.style_list.currentData()))
-        layout.addWidget(self.style_list)
+        controls = QHBoxLayout()
+        controls.addWidget(self.style_list, 1)
+        self.save_glb = QPushButton()
+        self.save_glb.setEnabled(False)
+        self.save_glb.clicked.connect(self._save_glb)
+        controls.addWidget(self.save_glb)
+        layout.addLayout(controls)
         #: the file shown (the view may read a display copy of it, :func:`shown_copy`)
         self.current: Path | None = None
         self.caption = QLabel("左鍵拖曳旋轉、右鍵平移、滾輪縮放")
@@ -725,6 +762,8 @@ class PreviewPanel(QWidget):
         for index, (_ident, label) in enumerate(STYLES):
             self.style_list.setItemText(index, tr(label))
         self.style_list.setToolTip(tr(LIMITS))
+        self.save_glb.setText(tr("另存 GLB"))
+        self.save_glb.setToolTip(tr("保留原始 GLB 內容，不套用預覽燈光或當前姿勢"))
         root = self.root
         root.setProperty("styleUnavailableText", tr("此模型無法套用角色著色；目前使用攝影棚"))
         root.setProperty("loadingText", tr("載入中…"))
@@ -733,11 +772,38 @@ class PreviewPanel(QWidget):
         root.setProperty("hintSource", hint)
         root.setProperty("hint", tr(hint))
 
+    def _glb_destination(self, source: Path) -> Path | None:
+        from .i18n import tr
+        dialog = QFileDialog(self, tr("另存 GLB"))
+        dialog.setAcceptMode(QFileDialog.AcceptSave)
+        dialog.setNameFilter("glTF (*.glb)")
+        dialog.setDefaultSuffix("glb")
+        dialog.selectFile(source.name)
+        return Path(dialog.selectedFiles()[0]) if dialog.exec() else None
+
+    def _save_glb(self) -> None:
+        source, asked = self.current, self._asked
+        if not source:
+            return
+        target = self._glb_destination(source)
+        if not target or asked != self._asked:
+            return
+        self.save_glb.setEnabled(False)
+
+        def saved(result, error):
+            if asked != self._asked:
+                return
+            self.save_glb.setEnabled(True)
+            self.caption.setText(str(error if error is not None else result))
+
+        background(self, lambda: save_glb_copy(source, target), saved)
+
     def show_file(self, path: Path, caption: str) -> None:
         """*path* shown: its display copy and box read on a thread, then given to the view (framed by the box of
         the parts it draws as soon as the load is done)."""
         from .i18n import tr
         self.current = Path(path)
+        self.save_glb.setEnabled(False)
         self._asked += 1
         asked = self._asked
         self._list_poses([])
@@ -758,6 +824,7 @@ class PreviewPanel(QWidget):
                 self.caption.setText(tr(f"{named}\n讀不進這個檔案：") + str(error))
                 return
             shown, box = result
+            self.save_glb.setEnabled(self.current.suffix.lower() == ".glb")
             self.root.setProperty("framed", box is not None)
             if box is not None:
                 self.root.setProperty("frameLow", QVector3D(*box[0]))
@@ -769,6 +836,7 @@ class PreviewPanel(QWidget):
         background(self, prepare, ready)
 
     def show_message(self, text: str) -> None:
+        self.save_glb.setEnabled(False)
         self.current = None
         self._asked += 1
         self._list_poses([])

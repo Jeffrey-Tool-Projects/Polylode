@@ -16,6 +16,12 @@ an update has replaced.  So the maps are made the way §7.1070 made them:
    its log has no error and no CAB collision, its CAB map holds exactly
    the batch's slots and nothing outside its chunk, and every asset entry
    is from those slots; its receipt binds the chunk's size, time and MD5.
+   A slot the CAB map lacks is accepted only when AnimeStudio, given that
+   slot alone, again finds no serialized file and no asset in it (the
+   game's 2026-11 update ships such bundles); the receipt lists them
+   (``no_assets``) and ``build.json`` counts them (IslandLife §7.1614).
+   A chunk whose size or MD5 is not the index's is left out whole and
+   listed in ``build.json`` (``chunks_left_out``): nothing of it is mapped.
 4. **merge** — every shard, after checking they cover each chunk's slots
    exactly once and no two give one CAB name different places, into the
    two layers' ``meta/cab_map/endfield_<layer>_assets.bin`` and
@@ -55,6 +61,10 @@ NEEDS_SPLIT = "needs split"
 
 class MapBuildError(RuntimeError):
     """The maps cannot be made as checked; the reason says what failed."""
+
+
+class ChunkMismatch(MapBuildError):
+    """A chunk file whose size or content is not what the index says: none of its slots can be mapped."""
 
 
 def sha(path: Path) -> str:
@@ -197,9 +207,38 @@ def _chunk_md5(source: Path, expected: str, cache: Path) -> None:
         for block in iter(lambda: stream.read(1 << 20), b""):
             digest.update(block)
     if digest.hexdigest() != expected:
-        raise MapBuildError(f"{source.name}: its content is not what the index says (MD5)")
+        raise ChunkMismatch(f"{source.name}: its content is not what the index says (MD5)")
     cache.parent.mkdir(parents=True, exist_ok=True)
     _write(cache, identity)
+
+
+def _map_run(exe: Path, source: Path, offsets, target: Path, name: str) -> tuple:
+    """One AnimeStudio map run over *offsets* of chunk *source* into *target*: ``(exit code, log, asset map, CAB map)``."""
+    slots = target / f"{name}_slots.json"
+    slots.write_text(json.dumps([{"Source": str(source), "Offset": offset, "Name": "", "PathID": 0,
+                                  "Type": "AssetBundle"} for offset in offsets]), encoding="utf-8")
+    argv = [str(exe), str(source), str(target), "--game", GAME, "--logger_flags", "Info", "Warning", "Error",
+            "--cab_map_dir", str(target / "cab_map"), "--map_op", "Both", "--map_type", "JSON",
+            "--map_name", name, "--filter_data", str(slots), "--types", *TYPES]
+    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+    return done.returncode, done.stdout + done.stderr, target / f"{name}.json", target / "cab_map" / f"{name}.bin"
+
+
+def _hold_no_assets(exe: Path, source: Path, offsets, target: Path) -> bool:
+    """Do bundle slots *offsets* of *source*, read on their own, hold no asset and no serialized file?
+
+    The game's update of 2026-11 ships bundles AnimeStudio finds nothing in ("no assets found"); a batch's CAB map
+    then lacks their slots.  Read alone, such a slot must again give no CAB and no asset entry: a slot that gives
+    something alone was dropped from the batch, which is still an error.  No pointer can name a slot without a
+    serialized file, so leaving it out of the map hides nothing a prefab refers to (IslandLife §7.1614)."""
+    target.mkdir(parents=True, exist_ok=True)
+    code, text, assets, cab = _map_run(exe, source, offsets, target, "no_assets")
+    (target / "log.txt").write_text(text, encoding="utf-8")
+    if code != 0 or "[Error]" in text:
+        return False
+    if cab.is_file() and read_cabmap(cab):
+        return False
+    return not (assets.is_file() and any(True for _ in iter_entries(assets)))
 
 
 def run_shard(exe: Path, task: dict, work: Path, identity: dict) -> str:
@@ -215,28 +254,22 @@ def run_shard(exe: Path, task: dict, work: Path, identity: dict) -> str:
                 and sha(cab) == previous["cab_map_sha256"]:
             return "kept"
     if stat.st_size != task["length"]:
-        raise MapBuildError(f"{source.name} is not the size the index says")
+        raise ChunkMismatch(f"{source.name} is not the size the index says")
     _chunk_md5(source, bytes.fromhex(task["contentMd5"])[::-1].hex(), Path(work) / "chunk_md5" / f"{task['parent_key']}.json")
     shutil.rmtree(target, ignore_errors=True)
     target.mkdir(parents=True)
-    slots = target / "effective_slots.json"
-    slots.write_text(json.dumps([{"Source": str(source), "Offset": offset, "Name": "", "PathID": 0,
-                                  "Type": "AssetBundle"} for offset in task["offsets"]]), encoding="utf-8")
-    argv = [str(exe), str(source), str(target), "--game", GAME, "--logger_flags", "Info", "Warning", "Error",
-            "--cab_map_dir", str(target / "cab_map"), "--map_op", "Both", "--map_type", "JSON",
-            "--map_name", "current_shard", "--filter_data", str(slots), "--types", *TYPES]
-    done = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-    text = done.stdout + done.stderr
+    code, text, _assets, _cab = _map_run(exe, source, task["offsets"], target, "current_shard")
     (target / "log.txt").write_text(text, encoding="utf-8")
     if "OutOfMemoryException" in text or "out of memory" in text.lower():
         return NEEDS_SPLIT
-    if done.returncode != 0 or not _log_ok(text) or not assets.is_file() or not cab.is_file():
-        raise MapBuildError(f"{task['key']}: AnimeStudio exit {done.returncode}, or errors or CAB collisions: {text[-1500:]}")
+    if code != 0 or not _log_ok(text) or not assets.is_file() or not cab.is_file():
+        raise MapBuildError(f"{task['key']}: AnimeStudio exit {code}, or errors or CAB collisions: {text[-1500:]}")
     entries = read_cabmap(cab)
     offsets = {entry.offset for entry in entries.values()}
-    if offsets != set(task["offsets"]):
+    stale, unread = sorted(offsets - set(task["offsets"])), sorted(set(task["offsets"]) - offsets)
+    if stale or (unread and not _hold_no_assets(exe, source, unread, target / "no_assets")):
         raise MapBuildError(f"{task['key']}: the CAB map holds other slots than the batch "
-                            f"(stale {sorted(offsets - set(task['offsets']))[:5]}, unread {sorted(set(task['offsets']) - offsets)[:5]})")
+                            f"(stale {stale[:5]}, unread {unread[:5]})")
     resolved_source = source.resolve()
     if any(path.resolve() != resolved_source for path in {Path(str(entry.source)) for entry in entries.values()}):
         raise MapBuildError(f"{task['key']}: a CAB from another chunk")
@@ -251,7 +284,7 @@ def run_shard(exe: Path, task: dict, work: Path, identity: dict) -> str:
             raise MapBuildError(f"{task['key']}: an asset entry from outside the batch")
         count += 1
     _write(receipt, {"identity": own, "slots": len(offsets), "cabs": len(entries), "asset_entries": count,
-                     "asset_map_sha256": sha(assets), "cab_map_sha256": sha(cab)})
+                     "asset_map_sha256": sha(assets), "cab_map_sha256": sha(cab), "no_assets": unread})
     return "verified"
 
 
@@ -367,10 +400,23 @@ def build(exe: Path, game: Path, work: Path, meta: Path, log=print) -> dict:
     check_partition(rows, tasks)
     _write(plan_path, {**identity, "tasks": tasks})
     done = 0
+    # a chunk that is not what the index says (the game's 2026-11-27 patch left one such StreamingAssets chunk) is left
+    # out whole and listed: nothing in it is mapped, so a pointer into it fails to resolve instead of reading other
+    # bytes (IslandLife §7.1614)
+    left_out: dict = {}
     while done < len(tasks):
         progress.report(done, len(tasks), "建立資產對照表")
         task = tasks[done]
-        outcome = run_shard(exe, task, work, identity)
+        if task["absolutePath"] in left_out:
+            done += 1
+            continue
+        try:
+            outcome = run_shard(exe, task, work, identity)
+        except ChunkMismatch as mismatch:
+            left_out[task["absolutePath"]] = str(mismatch)
+            log(f"區塊與索引不符，整個不放進對照表：{mismatch}")
+            done += 1
+            continue
         if outcome == NEEDS_SPLIT:
             tasks = split(tasks, task["key"])
             _write(plan_path, {**identity, "tasks": tasks})
@@ -381,7 +427,15 @@ def build(exe: Path, game: Path, work: Path, meta: Path, log=print) -> dict:
             log(f"資產對照表：{done} / {len(tasks)} 批")
     progress.report(len(tasks), len(tasks), "建立資產對照表")
     progress.step("合併資產對照表")
-    summary = {**identity, "game": str(Path(game).resolve()), "batches": len(tasks),
-               "slots": sum(len(r["offsets"]) for r in rows), "layers": merge(game, tasks, rows, work, meta)}
+    kept = [task for task in tasks if task["absolutePath"] not in left_out]
+    mapped = [row for row in rows if row["absolutePath"] not in left_out]
+    empty = {task["absolutePath"]: found for task in kept
+             if (found := _read(work / "shards" / task["key"] / "receipt.json").get("no_assets"))}
+    summary = {**identity, "game": str(Path(game).resolve()), "batches": len(kept),
+               "slots": sum(len(r["offsets"]) for r in mapped), "layers": merge(game, kept, mapped, work, meta),
+               "slots_without_assets": {"count": sum(len(v) for v in empty.values()), "by_chunk": empty},
+               "chunks_left_out": {path: {"reason": why, "slots": sum(len(r["offsets"]) for r in rows
+                                                                       if r["absolutePath"] == path)}
+                                   for path, why in left_out.items()}}
     _write(meta / "build.json", summary)
     return summary

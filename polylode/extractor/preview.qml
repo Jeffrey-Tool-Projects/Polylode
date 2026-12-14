@@ -43,7 +43,8 @@ Rectangle {
             var item = styledModels[i];
             item.model.materials = characterStyle === "studio" || !item.adapted.length ? item.originals : item.adapted;
             for (var j = 0; j < item.adapted.length; ++j)
-                item.adapted[j].game = characterStyle === "wuwa" ? 3 : characterStyle === "gf2" ? 2 : 1;
+                item.adapted[j].game = characterStyle === "silver_palace" ? 4 :
+                    characterStyle === "wuwa" ? 3 : characterStyle === "gf2" ? 2 : 1;
         }
     }
     function prepareStyles() {
@@ -59,7 +60,14 @@ Rectangle {
             var item = models[i];
             for (var j = 0; j < item.originals.length; ++j) {
                 var data = nativeMaterials[i][j];
+                // Older GLBs carry the effect lookup as opaque white. Keep the rest of the mesh.
+                if (data.missingEffectCoverage) {
+                    item.originals[j].alphaMode = PrincipledMaterial.Blend;
+                    item.originals[j].opacity = 0;
+                }
                 var mat = characterMaterial.createObject(loader, {original: item.originals[j],
+                    missingEffectCoverage: Boolean(data.missingEffectCoverage),
+                    silverShadow: data.silverShadow === undefined ? .55 : data.silverShadow,
                     intensity: Qt.binding(function() { return root.light; }),
                     topLight: Qt.binding(function() { return root.topLight; }),
                     shadowBrightness: data.shadowBrightness === undefined ? .5 : data.shadowBrightness,

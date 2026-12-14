@@ -190,6 +190,35 @@ def slot_role(record: dict) -> tuple[str, str]:
             if status == "constant" and factor == 1.0:
                 return "body_skin", ("shading model MSM_ToonCommon whose compiled base pass's skin factor is the "
                                      "constant 1")
+        # Silver Palace UE 5.4 materials classify surfaces via BasePropertyOverrides (LocalLightToonType,
+        # TranslucencyPass, BlendMode, and ShadingModel MSM_LimitedLit / MSM_Unlit).
+        props = native.get("Properties") or {}
+        toon_type = overrides.get("LocalLightToonType") or props.get("LocalLightToonType")
+        tpass = overrides.get("TranslucencyPass") or props.get("TranslucencyPass")
+        blend = overrides.get("BlendMode")
+        if blend is None:
+            blend = native.get("BlendMode")
+        if toon_type == "SP_ToonType_NPR0":
+            return "hair", "Silver Palace BasePropertyOverrides LocalLightToonType SP_ToonType_NPR0"
+        if toon_type == "SP_ToonType_NPR1":
+            return "body_skin", "Silver Palace BasePropertyOverrides LocalLightToonType SP_ToonType_NPR1"
+        if toon_type == "SP_ToonType_NPR2":
+            if tpass == "MTP_BeforeDOF":
+                return "face", "Silver Palace LocalLightToonType SP_ToonType_NPR2 with TranslucencyPass MTP_BeforeDOF"
+            if tpass == "MTP_BeforeDistortion":
+                if blend in ("BLEND_Opaque", "BLEND_Masked", 0, 1):
+                    return "eye", ("Silver Palace LocalLightToonType SP_ToonType_NPR2 with "
+                                   f"TranslucencyPass MTP_BeforeDistortion ({blend})")
+                return "eye_overlay", ("Silver Palace LocalLightToonType SP_ToonType_NPR2 with "
+                                       f"TranslucencyPass MTP_BeforeDistortion ({blend})")
+            return "face", "Silver Palace LocalLightToonType SP_ToonType_NPR2"
+        if model == "MSM_Unlit":
+            if blend in ("BLEND_Modulate", 4):
+                return "overlay", "Silver Palace ShadingModel MSM_Unlit with BLEND_Modulate"
+            if blend in ("BLEND_Translucent", "BLEND_Additive", 2, 3):
+                return "effect", f"Silver Palace ShadingModel MSM_Unlit with {blend}"
+        if model == "MSM_LimitedLit":
+            return "clothing", "Silver Palace ShadingModel MSM_LimitedLit without LocalLightToonType"
         return "unknown", f"shading model {model} draws no one kind of surface"
     return "unknown", "the material has no native shader record"
 

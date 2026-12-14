@@ -87,7 +87,8 @@ def selftest(path: str) -> int:
                  "polylode.interchange.glb", "polylode.interchange.fbx", "polylode.interchange.expressions",
                  "polylode.interchange.sidecar", "polylode.extractor.identity",
                  "polylode.extractor.share", "polylode.extractor.github", "polylode.extractor.view_host",
-                 "polylode.extractor.shader_export", "polylode.extractor.blender_shader",
+                 "polylode.extractor.silver_palace_source", "polylode.silver_palace.extract",
+                 "polylode.silver_palace.source_scene", "polylode.extractor.shader_export", "polylode.extractor.blender_shader",
                  "polylode.extractor.character_styles", "polylode.extractor.gltf_runtime", "polylode.extractor.morph_playback",
                  "polylode.extractor.app"):
         try:
