@@ -161,6 +161,30 @@ def _texture_transform(record: dict) -> dict | None:
             "offset": [float(offset[0]), float(1 - scale[1] - offset[1])]}
 
 
+def _surface_texture(entry, kind, folder, builder, gltf, images):
+    """Convert linear MRA or DirectX normals once per image for standard glTF clients."""
+    from PIL import Image, ImageOps
+
+    path = (folder / entry["file"]).resolve()
+    key = (path, kind)
+    if key not in images:
+        with Image.open(path) as image:
+            red, green, blue = image.convert("RGB").split()
+        channels = (blue, green, red) if kind == "orm" else (red, ImageOps.invert(green), blue)
+        stream = io.BytesIO()
+        Image.merge("RGB", channels).save(stream, format="PNG")
+        gltf["images"].append({"name": f"{path.stem}_{kind}", "bufferView": builder.view(stream.getvalue()),
+                               "mimeType": "image/png"})
+        gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
+        images[key] = len(gltf["textures"]) - 1
+    info = {"index": images[key]}
+    transform = _texture_transform(entry)
+    if transform is not None:
+        info["extensions"] = {"KHR_texture_transform": transform}
+        gltf["extensionsUsed"].add("KHR_texture_transform")
+    return info
+
+
 def _material(name: str, record: dict, folder: Path, builder: _Builder, gltf: dict,
               images: dict) -> dict:
     material = {"name": name, "pbrMetallicRoughness": {"metallicFactor": 0.0, "roughnessFactor": 0.5},
@@ -185,6 +209,16 @@ def _material(name: str, record: dict, folder: Path, builder: _Builder, gltf: di
             gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
             images[key] = len(gltf["textures"]) - 1
         extras["maps"][prop]["texture"] = images[key]
+    if surface_maps and not missing_effect_coverage(record):
+        surface = record["maps"].get("MRA Map")
+        if surface:
+            orm = _surface_texture(surface, "orm", folder, builder, gltf, images)
+            material["pbrMetallicRoughness"].update(metallicRoughnessTexture=orm,
+                                                   metallicFactor=1.0, roughnessFactor=1.0)
+            material["occlusionTexture"] = orm
+        normal = record["maps"].get("NormalMap")
+        if normal and normal.get("normal_map"):
+            material["normalTexture"] = _surface_texture(normal, "normal", folder, builder, gltf, images)
     base = record["maps"].get(record.get("base") or "")
     alpha_from = record.get("alpha_from") if record.get("alpha_from") in ("r", "g", "b") else None
     if base is not None:

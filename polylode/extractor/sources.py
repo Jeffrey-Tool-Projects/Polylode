@@ -157,7 +157,8 @@ def blender_for(settings, formats: list[str], spec: PathSpec) -> Path | None:
 
 
 def write_own(formats: list[str], document: Path, folder: Path, stem: str, blender: Path | None,
-              log: Log, *, export_shaders: bool = False, sidecar: dict | None = None) -> list[Path]:
+              log: Log, *, export_shaders: bool = False, sidecar: dict | None = None,
+              include_texture_maps: bool = False) -> list[Path]:
     """The requested ``.glb``／FBX of the interchange scene *document*, written as ``folder/stem.<kind>`` and
     read back; a failed read-back stops the job, and a file Blender did not read says so.
 
@@ -204,6 +205,9 @@ def write_own(formats: list[str], document: Path, folder: Path, stem: str, blend
                     if problems:
                         raise ValueError("shader model read-back failed: " + "; ".join(problems))
                     write_bundle(support, bundle)
+            if include_texture_maps:
+                from ..interchange.sidecar import write_texture_maps
+                write_texture_maps(document, bundle)
             written.extend(sorted(path for path in bundle.rglob("*") if path.is_file()))
             if blender is not None:
                 shaded = write_blend(bundle, blender, Path(folder) / f"{stem}.shaded.blend")

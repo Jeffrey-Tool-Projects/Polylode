@@ -2117,6 +2117,18 @@
   "ja": "このモデルにはキャラクターシェーディングを適用できません。スタジオ表示を使用します",
   "ko": "이 모델에는 캐릭터 셰이딩을 적용할 수 없어 스튜디오 표시를 사용합니다"
  },
+ "白銀之城一併輸出角色著色與貼圖": {
+  "en": "Silver Palace — include character shaders and textures",
+  "zh-CN": "白银之城一并导出角色着色与贴图",
+  "ja": "シルバーパレスのキャラクターシェーダーとテクスチャも出力",
+  "ko": "실버 팰리스 캐릭터 셰이더와 텍스처 함께 내보내기"
+ },
+ "其他遊戲一併輸出 Blender 角色著色": {
+  "en": "Other games — include Blender character shaders",
+  "zh-CN": "其他游戏一并导出 Blender 角色着色",
+  "ja": "他のゲームの Blender キャラクターシェーダーも出力",
+  "ko": "다른 게임의 Blender 캐릭터 셰이더 함께 내보내기"
+ },
  "一併輸出 Blender 角色著色": {
   "en": "Export Blender character shaders",
   "zh-CN": "一并导出 Blender 角色着色",

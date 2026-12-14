@@ -197,10 +197,14 @@ class SettingsPage(QWidget):
         self.expressions.setChecked(settings.expressions)
         self.expressions.toggled.connect(lambda _on: self._save())
         form.addRow(_label("表情"), self.expressions)
-        self.export_shaders = QCheckBox("一併輸出 Blender 角色著色")
+        self.silver_shaders = QCheckBox("白銀之城一併輸出角色著色與貼圖")
+        self.silver_shaders.setChecked(settings.silver_shaders)
+        self.silver_shaders.toggled.connect(lambda _on: self._save())
+        form.addRow(_label("著色器"), self.silver_shaders)
+        self.export_shaders = QCheckBox("其他遊戲一併輸出 Blender 角色著色")
         self.export_shaders.setChecked(settings.export_shaders)
         self.export_shaders.toggled.connect(lambda _on: self._save())
-        form.addRow(_label("著色器"), self.export_shaders)
+        form.addRow(self.export_shaders)
         self.parallel = QSpinBox()
         self.parallel.setRange(1, PARALLEL_MOST)
         self.parallel.setValue(max(1, min(PARALLEL_MOST, int(settings.parallel_exports or 1))))
@@ -257,6 +261,8 @@ class SettingsPage(QWidget):
             self.settings.expressions = self.expressions.isChecked()
         if hasattr(self, "export_shaders"):
             self.settings.export_shaders = self.export_shaders.isChecked()
+        if hasattr(self, "silver_shaders"):
+            self.settings.silver_shaders = self.silver_shaders.isChecked()
         if hasattr(self, "parallel"):
             self.settings.parallel_exports = self.parallel.value()
         if hasattr(self, "activity"):

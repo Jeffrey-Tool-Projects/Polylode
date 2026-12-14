@@ -33,6 +33,8 @@ class Settings:
     #: how many models the export queue converts at once (``app.Window``); each is a process of its own, and what they
     #: share is written one at a time (``sources.shared_writes``)
     parallel_exports: int = 2
+    #: Separate from the opt-in setting for the other games.
+    silver_shaders: bool = True
 
     def install(self, source: str) -> Path | None:
         value = self.installs.get(source)
@@ -51,7 +53,7 @@ def load(path: Path | None = None) -> Settings:
         return Settings()
     # every field read back, the language too: left out, the window's choice was forgotten at every start
     known = {key: data[key] for key in ("installs", "tools", "output", "language", "formats", "poses", "expressions", "export_shaders",
-                                       "parallel_exports") if key in data}
+                                       "parallel_exports", "silver_shaders") if key in data}
     return Settings(**known)
 
 

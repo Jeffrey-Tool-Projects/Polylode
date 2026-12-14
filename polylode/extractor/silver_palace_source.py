@@ -342,7 +342,9 @@ class SilverPalaceSource:
             raise ExtractorError("Silver Palace: scene changed, scan again")
         identity = {"game": self.id, "polylode_ident": model.ident, "character": doc["name"],
                     "scene_sha256": digest}
-        return write_own(formats, path, output, model.ident, None, log, export_shaders=settings.export_shaders,
+        blender = blender_for(settings, formats, BLENDER)
+        return write_own(formats, path, output, model.ident, blender, log, export_shaders=settings.silver_shaders,
+                         include_texture_maps=True,
                          sidecar={"identity": identity, "humanoid": {"basis": "interchange scene"}})
 
     def _export_archive(self, model: Model, settings, output: Path, formats: list[str], log: Log) -> list[Path]:
@@ -417,4 +419,4 @@ class SilverPalaceSource:
         provenance_root = sources if assembled else (sources / model.ident)
         statement = silver_palace_statement(model, install, provenance_root, document) if "fbx" in formats else None
         return written + write_own(formats, doc_path, output, model.ident, blender, log,
-                                   export_shaders=settings.export_shaders, sidecar=statement)
+                                   export_shaders=settings.silver_shaders, sidecar=statement, include_texture_maps=True)
