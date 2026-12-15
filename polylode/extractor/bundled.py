@@ -21,6 +21,13 @@ from ..core.paths import frozen
 from .blender_files import root
 
 ANIMESTUDIO = "AnimeStudio.CLI.exe"
+SILVER_KEYS = Path("silverpalace-keys.json")
+
+
+def silver_palace_keys() -> Path | None:
+    from ..silver_palace.extract import is_keys_file
+    path = root() / SILVER_KEYS
+    return path if is_keys_file(path) else None
 
 
 def animestudio() -> Path | None:

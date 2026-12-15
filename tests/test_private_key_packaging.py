@@ -1,4 +1,6 @@
+import json
 import sys
+from types import SimpleNamespace
 
 import pytest
 
@@ -6,6 +8,7 @@ import build
 
 
 def test_incremental_release_stops_before_reusing_private_files(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "FINAL", tmp_path)
     monkeypatch.setattr(sys, "argv", ["build.py", "--check-only"])
     leftover = tmp_path / "silver_palace_keys.json"
@@ -13,6 +16,51 @@ def test_incremental_release_stops_before_reusing_private_files(tmp_path, monkey
     with pytest.raises(SystemExit, match="Private file in package"):
         build.main()
     assert leftover.read_text() == "{}"
+
+
+def test_optional_silver_keys_only_allow_exact_copy_at_package_root(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    source = tmp_path / build.SILVER_KEYS
+    assert build.silver_keys_source() is None
+    source.write_text("{}")
+    with pytest.raises(SystemExit, match="Invalid Silver Palace"):
+        build.silver_keys_source()
+    source.write_text(json.dumps({"mainKey": "11" * 32}))
+    assert build.silver_keys_source() == source
+    target = tmp_path / "dist"
+    target.mkdir()
+    packaged = target / build.SILVER_KEYS
+    packaged.write_bytes(source.read_bytes())
+    build.check_private_files(target, source)
+    with pytest.raises(SystemExit, match="Private file"):
+        build.check_private_files(target)
+    packaged.write_text(json.dumps({"mainKey": "22" * 32}))
+    with pytest.raises(SystemExit, match="Private file"):
+        build.check_private_files(target, source)
+    packaged.write_bytes(source.read_bytes())
+    nested = target / "tools"
+    nested.mkdir()
+    (nested / build.SILVER_KEYS).write_bytes(source.read_bytes())
+    with pytest.raises(SystemExit, match="Private file"):
+        build.check_private_files(target, source)
+
+
+def test_packaged_selftest_must_detect_expected_silver_keys(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "ROOT", tmp_path)
+    monkeypatch.setattr(build, "FINAL", tmp_path / "dist")
+    build.FINAL.mkdir()
+    report = {"ok": True, "silver_palace_keys": False}
+
+    def run(command, check):
+        (build.FINAL / "selftest.json").write_text(json.dumps(report))
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(build.subprocess, "run", run)
+    assert build.selftest()
+    (tmp_path / build.SILVER_KEYS).write_text(json.dumps({"mainKey": "11" * 32}))
+    assert not build.selftest()
+    report["silver_palace_keys"] = True
+    assert build.selftest()
 
 
 def test_source_copy_leaves_local_keys_outside_distribution(tmp_path, monkeypatch):

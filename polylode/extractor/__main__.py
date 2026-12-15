@@ -107,6 +107,7 @@ def selftest(path: str) -> int:
     report["web_missing"] = [name for name in VENDORED if not (WEB / name).is_file()]
     from . import bundled
     from ..core.paths import frozen
+    report["silver_palace_keys"] = bundled.silver_palace_keys() is not None
     # the packaged program carries AnimeStudio, the Wuthering Waves reader and a .NET runtime (``build.py``)
     report["bundled_missing"] = [name for name, there in (("tools/AnimeStudio/AnimeStudio.CLI.exe", bundled.animestudio()),
                                                           ("tools/WuwaReader/wuwa.exe", bundled.wuwa_reader()),

@@ -100,7 +100,11 @@ asset maps, GF2 index and stores are moved over on the first start, so nothing i
 - **Tools** — leave them empty to use what the program carries: AnimeStudio (Endfield), the Unreal Engine reader
   (Wuthering Waves and Silver Palace) and the .NET runtime. Both Wuthering Waves and Silver Palace need your own **AES
   keys file** (a JSON with `mainKey` and `dynamicKeys` for your client version; Silver Palace also accepts an optional
-  `.usmap` mappings file): their files are encrypted, and the key is yours, not something the program can carry.
+  `.usmap` mappings file).
+  For Silver Palace, a file you select takes priority. Otherwise, Polylode first checks for a valid
+  `silverpalace-keys.json` beside `main.py` or `Polylode.exe`.
+  **Anyone with the package can read the keys** if you build with this file beside `main.py`.
+  `build.py` copies it into the package in plain text. Git ignores the file.
   Before the first scan, preview or export it looks for a keys file you already have — beside the program, in its data folder, in the install folder and the one above it, in Downloads, Documents and Desktop (matching filenames containing `silver` for Silver Palace) — and asks only when it finds none.
 
 ### 3. Scanning

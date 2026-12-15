@@ -7,6 +7,7 @@
 Carried beside the program: AnimeStudio (``tools/AnimeStudio``, MIT, with its licence) and the .NET 10
 runtime (``dotnet``, from ``--dotnet`` or ``DOTNET_ROOT``, with Microsoft's licence and notices), which
 AnimeStudio and the WuWa reader run on (``polylode/extractor/bundled.py``).
+If silverpalace-keys.json is beside build.py, the package includes that file in plain text.
 
 1. **compile** — Nuitka standalone (a folder, as ``build.py`` does for the
    game) from ``main.py``: ``dist/Polylode/Polylode.exe``.
@@ -35,19 +36,34 @@ import sys
 import time
 from pathlib import Path
 
+from polylode.extractor.bundled import SILVER_KEYS
+from polylode.silver_palace.extract import is_keys_file
+
 ROOT = Path(__file__).resolve().parent
 NAME = "Polylode"
 OUT = ROOT / "build"
 DIST = OUT / f"{Path('main.py').stem}.dist"
 FINAL = ROOT / "dist" / NAME
 EXE = FINAL / f"{NAME}.exe"
-PRIVATE_FILES = {"keys.json", "silver_palace_keys.json", "wuwa_keys.json", "wuwa_aes_key.json"}
+PRIVATE_FILES = {"keys.json", "silver_palace_keys.json", SILVER_KEYS.name, "wuwa_keys.json", "wuwa_aes_key.json"}
 
 
-def check_private_files(folder: Path) -> None:
+def silver_keys_source() -> Path | None:
+    path = ROOT / SILVER_KEYS
+    if not path.exists():
+        return None
+    if not is_keys_file(path):
+        raise SystemExit(f"Invalid Silver Palace keys file: {path}")
+    return path
+
+
+def check_private_files(folder: Path, silver_keys: Path | None = None) -> None:
     """Reject stale local credentials in a release or a Nuitka data directory."""
     for path in folder.rglob("*"):
         if path.name.casefold() in PRIVATE_FILES:
+            if (silver_keys is not None and path == folder / SILVER_KEYS and not path.is_symlink()
+                    and path.is_file() and path.read_bytes() == silver_keys.read_bytes()):
+                continue
             raise SystemExit(f"Private file in package: {path.relative_to(folder)}")
 
 
@@ -151,7 +167,8 @@ def selftest() -> bool:
         return False
     data = json.loads(report.read_text(encoding="utf-8"))
     print(json.dumps(data, ensure_ascii=False, indent=1))
-    return code == 0 and data.get("ok") is True
+    return (code == 0 and data.get("ok") is True
+            and data.get("silver_palace_keys") is (ROOT / SILVER_KEYS).is_file())
 
 
 #: The AnimeStudio build the Endfield source runs (MIT; its licence is in the research kit's source tree).
@@ -211,8 +228,9 @@ def main() -> int:
     parser.add_argument("--jobs", type=int, default=8,
                         help="C compilers at once (1 lets the largest generated file have the whole memory cap)")
     args = parser.parse_args()
+    silver_keys = silver_keys_source()
     if args.check_only:
-        check_private_files(FINAL)
+        check_private_files(FINAL, silver_keys)
     else:
         check_private_files(ROOT / "polylode" / "extractor")
         started = time.perf_counter()
@@ -239,10 +257,13 @@ def main() -> int:
         print("no --dotnet and no DOTNET_ROOT: the program would carry no .NET runtime")
         return 1
     print(f".NET runtime {copy_dotnet(FINAL, Path(args.dotnet))}")
-    check_private_files(FINAL)
+    if silver_keys is not None:
+        print(f"Including {SILVER_KEYS} in plain text")
+        shutil.copy2(silver_keys, FINAL / SILVER_KEYS)
+    check_private_files(FINAL, silver_keys)
     if not selftest():
         return 1
-    check_private_files(FINAL)
+    check_private_files(FINAL, silver_keys)
     print(f"OK: {EXE}")
     return 0
 

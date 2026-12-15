@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ..core import progress
 from ..silver_palace import extract as sp_extract
+from . import bundled
 from .sources import ExtractorError, Log, Model, PathSpec, blender_for, require, shared_writes, write_own
 from .wuwa_source import BLENDER, DOTNET, READER, blender_run, find_dotnet, find_reader, runtime_for
 
@@ -25,7 +26,7 @@ KEYS = PathSpec(
     explain=(
         "Silver Palace 的角色封包是加密的，讀取需要你這個用戶端版本的 AES 金鑰"
         "（含 mainKey 與各封包 GUID 對應 dynamicKeys 的 JSON，或 0x 加 64 位十六進位金鑰字串）。"
-        "程式不附帶金鑰，也不會繞過防作弊或保護機制。\n\n"
+        "未指定金鑰時，程式會優先使用程式旁有效的 silverpalace-keys.json。\n\n"
         "你可以選擇已有的金鑰檔，或直接貼上金鑰字串／JSON，程式會存成 silver_palace_keys.json。"
         "之後把檔名含 silver 的金鑰檔放在 %LOCALAPPDATA%\\Polylode、程式旁、安裝資料夾、下載、文件或桌面，程式就會自動找到。"
     ),
@@ -64,6 +65,9 @@ def _search_places(settings) -> list[Path]:
 
 def find_keys(settings) -> Path | None:
     """Find an existing Silver Palace keys JSON (filename containing ``silver``) without picking up WuWa keys."""
+    default = bundled.silver_palace_keys()
+    if default is not None:
+        return default
     found = []
     for place in _search_places(settings):
         try:

@@ -25,7 +25,10 @@ def install(tmp_path):
     return Settings(installs={"silver_palace": str(tmp_path)}, export_shaders=True)
 
 
-def test_install_only_counts_containers_not_characters(tmp_path):
+def test_install_only_counts_containers_not_characters(tmp_path, monkeypatch):
+    from polylode.extractor import silver_palace_source as sp
+
+    monkeypatch.setattr(sp, "find_keys", lambda settings: None)
     logs = []
     source = registry()["silver_palace"]
     assert source.scan(install(tmp_path), logs.append) == []
@@ -141,6 +144,7 @@ def test_keys_validation_and_usmap_detection(tmp_path):
 def test_find_keys_ignores_wuwa_key_files(tmp_path, monkeypatch):
     from polylode.extractor import silver_palace_source as sp
 
+    monkeypatch.setattr(sp.bundled, "root", lambda: tmp_path)
     monkeypatch.setattr(sp, "_search_places", lambda _settings: [tmp_path])
     wuwa = tmp_path / "wuwa_aes_key.json"
     wuwa.write_text(json.dumps({"mainKey": "0x" + "11" * 32, "dynamicKeys": []}), encoding="utf-8")
@@ -149,6 +153,26 @@ def test_find_keys_ignores_wuwa_key_files(tmp_path, monkeypatch):
     mine = tmp_path / "silver_palace_keys.json"
     mine.write_text(json.dumps({"mainKey": "0x" + "22" * 32, "dynamicKeys": []}), encoding="utf-8")
     assert sp.find_keys(Settings()) == mine
+
+
+def test_silver_keys_default_and_override(tmp_path, monkeypatch):
+    from polylode.extractor import silver_palace_source as sp
+
+    monkeypatch.setattr(sp.bundled, "root", lambda: tmp_path)
+    monkeypatch.setattr(sp, "_search_places", lambda settings: [tmp_path])
+    default = tmp_path / "silverpalace-keys.json"
+    default.write_text(json.dumps({"mainKey": "11" * 32}))
+    other = tmp_path / "silver-other.json"
+    other.write_text(json.dumps({"mainKey": "22" * 32}))
+    settings = install(tmp_path)
+    source = registry()["silver_palace"]
+    assert source.find_tool(sp.KEYS.key, settings) == default
+    monkeypatch.setattr(sp, "_scan_archives", lambda settings, root, keys, log: [keys])
+    assert source.scan(settings, print) == [default]
+    settings.tools[sp.KEYS.key] = str(other)
+    assert source.scan(settings, print) == [other]
+    default.write_text("{}")
+    assert sp.find_keys(Settings()) == other
 
 
 def test_reader_command_and_candidate_filtering(tmp_path):
