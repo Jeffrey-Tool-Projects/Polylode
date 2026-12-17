@@ -8,6 +8,9 @@ Polylode mines the character models out of the games you have installed — *pol
 writes them as textured, rigged files you can open anywhere: glTF (`.glb`), FBX and Blender (`.blend`). It is a
 Windows desktop program with a window, a preview you can turn with the mouse, and a model viewer.
 
+**Status:** actively developed. Every push to `main` builds and publishes a release; the latest is 0.1.19
+(2026-12-15).
+
 | Game | What it reads | Notes |
 |---|---|---|
 | Arknights: Endfield | Every playable character prefab | The asset maps are built from your install on the first scan (in checked, resumable batches) and again after a game update |
@@ -221,6 +224,9 @@ viewer and Discord's Embedded App SDK (with their licences): an Activity reaches
 
 ## Building from source
 
+CI and the release build use Python 3.14 on Windows; `requirements.txt` pins the runtime packages (PySide6,
+UnityPy, NumPy, SciPy, PyOpenGL and the texture decoders) and `requirements-dev.txt` adds pytest, ruff and Nuitka.
+
 ```powershell
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt
@@ -256,7 +262,12 @@ polylode/gf2/            Girls' Frontline 2 — bundles, playable roster, conver
 polylode/wuthering_waves/  Wuthering Waves — role tables, display-model assembly
 polylode/silver_palace/    Silver Palace — archive reading, hero model assembly, scene conversion
 polylode/interchange/    the glTF and FBX writers (no Blender)
-tools/                   Blender scripts, the icon, the FBX SDK check, the UE reader's source (WuWa & Silver Palace), AnimeStudio
+polylode/mesh/, anim/    meshes, skeletons, skinning and shape keys; animation clips, poses and IK
+polylode/gl/             the OpenGL renderer behind the preview and the viewer
+polylode/converted/      stores and scenes for already converted characters
+polylode/chara/, origin/ character building and asset loading carried over from IslandLife
+polylode/core/           maths, paths, progress reporting, shared i18n
+tools/                   Blender scripts, the icon, the FBX SDK check, the UE reader's source (`wuwa_cli`) and build (`WuwaReader`), AnimeStudio
 tests/                   pytest
 docs/                    screenshots, tool notes, architecture, open items, the README's translations
 build.py, main.py        the packaged program
