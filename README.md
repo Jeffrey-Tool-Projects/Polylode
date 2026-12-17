@@ -267,7 +267,7 @@ polylode/gl/             the OpenGL renderer behind the preview and the viewer
 polylode/converted/      stores and scenes for already converted characters
 polylode/chara/, origin/ character building and asset loading carried over from IslandLife
 polylode/core/           maths, paths, progress reporting, shared i18n
-tools/                   Blender scripts, the icon, the FBX SDK check, the UE reader's source (`wuwa_cli`) and build (`WuwaReader`), AnimeStudio
+tools/                   Blender scripts, the icon, the FBX SDK check, the UE reader's source (wuwa_cli) and build (WuwaReader), AnimeStudio
 tests/                   pytest
 docs/                    screenshots, tool notes, architecture, open items, the README's translations
 build.py, main.py        the packaged program
