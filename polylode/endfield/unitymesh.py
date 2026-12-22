@@ -22,6 +22,9 @@ MIRROR = np.diag([-1.0, 1.0, 1.0, 1.0])
 #: wider than two components; only the first two are a texture coordinate.
 _STREAMS = (("uv1", "m_UV1", 2), ("uv2", "m_UV2", 2), ("uv3", "m_UV3", 2),
             ("vcolor", "m_Colors", 4))
+#: raised when what :func:`read_mesh` keeps of a mesh changes (2: its tangents): an item stored by an earlier rule
+#: (``extra["reading"]``) is read from the game again
+READING = 2
 
 
 class MeshError(ValueError):
@@ -34,7 +37,7 @@ class UnityMesh:
     positions: np.ndarray          # (N, 3)
     normals: np.ndarray | None     # (N, 3)
     uvs: np.ndarray | None         # (N, 2)
-    streams: dict                  # uv1 / uv2 / uv3 / vcolor → (N, w)
+    streams: dict                  # uv1 / uv2 / uv3 / vcolor / tangents → (N, w)
     submeshes: list                # one flat index array per submesh
     skin: np.ndarray | None        # (N, 8): four weights, four bone indices
     binds: np.ndarray | None       # (B, 4, 4)
@@ -70,6 +73,15 @@ def _mirror_x(arr: np.ndarray | None) -> np.ndarray | None:
     out = arr[:, :3].copy()
     out[:, 0] = -out[:, 0]
     return out
+
+
+def _tangents(doc: dict, count: int) -> np.ndarray | None:
+    """The mesh's tangents (xyz, and in w the side the bitangent ``cross(normal, tangent) · w`` is on), or ``None``.
+    Mirroring X turns the cross product over, so w changes sign with it (``Mesh.mirror_x``)."""
+    arr = _table(doc, "m_Tangents", count)
+    if arr is None or arr.shape[1] != 4 or not np.isfinite(arr).all():
+        return None
+    return arr * np.array([-1.0, 1.0, 1.0, -1.0], dtype=np.float32)
 
 
 def _submeshes(doc: dict, count: int) -> list:
@@ -171,6 +183,9 @@ def read_mesh(doc: dict) -> UnityMesh:
                 raise MeshError(f"{doc.get('m_Name')}: {key} is "
                                 f"{arr.shape[1]} wide, need {width}")
             streams[name] = arr[:, :width].copy()
+    tangents = _tangents(doc, count)
+    if tangents is not None:
+        streams["tangents"] = tangents
     binds = doc.get("m_BindPose") or None
     return UnityMesh(
         name=str(doc.get("m_Name") or ""),

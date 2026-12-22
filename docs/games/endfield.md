@@ -16,6 +16,8 @@
 
 - 掃描列出全部的 `chara` 預製物。匯出的是遊戲原本的模型，不套用 IslandLife 的角色範圍。
 - 轉換結果放在匯出工具自己的倉庫（`endfield_source.own_store`），不影響 IslandLife 遊戲讀的倉庫。
+- 倉庫裡的模型記著它是用哪一版規則讀的（`extra["reading"]` ＝ `unitymesh.READING`）。`read_mesh` 保留的內容改變時把這個數字加一，
+  舊的模型在下次匯出時會重新從遊戲讀一次；讀不到（遊戲已移除或檔案損壞）就沿用舊資料，並寫在記錄裡。
 - `fbx_export.write_one` 從同一個場景寫出各種格式，並讀回核對。清理輸出資料夾時只刪場景列出的暫存貼圖，保留旁檔的貼圖。
 
 ## 姿勢（`poses.py`）
@@ -61,7 +63,11 @@
 3. **執行**：先在每個三角形角上跑頂點階段（網格的位置、法線、切線、頂點色、各組 UV 照語意餵入；蒙皮在靜止時由 `unity_LODFade` 跳過），
    輸出照重心座標內插到底色格的每個像素，再跑像素階段（鳴潮的直譯器 `wuthering_waves/shaders/vm.py`，現在也保留 `o#` 輸出）。
    網格沒有頂點色時讀白色（Unity 對缺少的 COLOR 給白，也是 Si 的翅膀在遊戲裡看得見的唯一值：顏色的 alpha 就是它的覆蓋率）。
-   其他網格沒有的輸入（切線、蒙皮權重、UV 的 zw）各以 0 和 1 試跑，顏色差超過 0.02 就不烘。
+   其他網格沒有的輸入（蒙皮權重、UV 的 zw）各以 0 和 1 試跑，顏色差超過 0.02 就不烘。
+   - **切線**：遊戲的每個網格都有切線（`m_Tangents`），0.1.20 以前沒有讀，用到法線圖與邊緣光的 7 個材質因此被當成「網格沒有的輸入」而不可見。
+     `unitymesh` 讀進來時 X 與 w 都變號（鏡射 X 會讓外積反向）。核對：4 個模型匯出的 GLB 和由位置與 UV 算出的方向相比，切線中位數 0.99，
+     副切線 99% 以上在正確的一側。切線也寫進 GLB 的 `TANGENT` 與 FBX 的 Tangents／Binormals。
+   - **視線**：`_WorldSpaceCameraPos_Internal` 是原點，所以用到邊緣光（`_USE_FRESNEL`）的材質只有一個固定視角的結果，不會隨鏡頭改變。
 4. **常數**：材質的常數緩衝（`UnityPerMaterial`、`_Globals`）依變數名從材質讀，沒有就用 shader 宣告的預設值，再沒有就是 0（Unity 的材質緩衝初值）。
    其他緩衝只給 `vfx_bake.FRAME` 列的靜止畫面值：單位矩陣、時間 0、沒有鏡頭淡出與 LOD 交錯、曝光 1、反向深度的 `_ZBufferParams`、頂點動畫關閉
    （`_DisableAnimateVert` 1：匯出的是靜止姿勢）、沒有霧（指數霧、大氣霧、體積霧的參數全 0；體積霧由 `_VolumetricFogParams0.z > 0` 開關）。
@@ -76,8 +82,8 @@
    `_EmissionBrightness`，以及（`_PARALLAX_MAP`）`_ParallaxTex`.r × `_ParallaxColor` × 底色 alpha × `_BaseColor`.a；視差圖照視線步進的位置取樣，
    正面看就是它自己的平鋪位置。Si 的角就是這樣：一層淡的發光圖，加上底色 alpha 標出的水晶。烘成發光圖寫出。
 7. **不需要烘的情況**：疊加陰影層（`HGRP/CharacterNPR_OverlayShadow`）沒有貼圖時，寫出器用它的色調乘上去（§7.1455），算可畫；
-   每個 pass 的顏色遮罩都是 0（`Effect/VFXTransparentDepthOnly`：只寫深度；遮罩常是材質屬性 `_ColorMask`，要讀材質的值，render state 裡的 0 只是佔位）、或混合是 (Zero, One)（不改變畫面）就照遊戲不畫顏色、設為不可見；打光的 shader 沒有綁底色屬性時
-   （`shading.base_property`，例：Purrche 的 `_BaseMap`），遊戲取 shader 宣告的預設貼圖（`white`／`black`／`gray`…）乘 `_BaseColor`，
+   每個 pass 的顏色遮罩都是 0（`Effect/VFXTransparentDepthOnly`：只寫深度；遮罩常是材質屬性 `_ColorMask`，要讀材質的值，render state 裡的 0 只是佔位）、或混合是 (Zero, One)（不改變畫面）就照遊戲不畫顏色、設為不可見，這不算失敗（`NoColour`），記錄寫「遊戲也不畫它的顏色」；打光的 shader 沒有綁底色屬性時
+   （`shading.base_property`，例：Purrche 的 `_BaseMap`；引擎的預設材質 `DefaultHGMaterial` 用 `HGRP/Lit`，屬性是 `_BaseColorMap`，見 `GENERAL_BASE`），遊戲取 shader 宣告的預設貼圖（`white`／`black`／`gray`…）乘 `_BaseColor`，
    寫成定色，`_BaseColor` 的 alpha 只在 `_ALPHABLEND_ON` 時算（Purrche 那個是 0：透明）。
 8. **烘不了的材質不畫灰白**：標成 `native_surface_unmapped` 並寫下原因（`unmapped_reason`），三種格式都畫成透明，記錄列出原因。
 9. **快取與速度**：結果依規則版本、shader、材質與網格存在倉庫的 `baked/`，同一次匯出的 `.blend` 與 glb／FBX、下一次匯出都重用。

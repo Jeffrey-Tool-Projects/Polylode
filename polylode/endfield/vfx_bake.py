@@ -81,6 +81,10 @@ class BakeError(ValueError):
     """Why a material is not baked."""
 
 
+class NoColour(BakeError):
+    """The game draws no colour with the material either: invisible is what it looks like."""
+
+
 def drawable(record: dict) -> bool:
     """A material the writers draw as it is: by a base map, a constant colour, a tinted layer (an overlay's
     colour multiplied on, §7.1455), or marked invisible."""
@@ -120,13 +124,19 @@ def _draws_no_colour(doc: dict, record: dict) -> bool:
     return bool(passes) and all(mask(chosen) == 0.0 for chosen in passes)
 
 
+#: the pipeline's general lit shader's base map: a character's hidden part can still have the engine's default
+#: material (``DefaultHGMaterial``) on it, which binds nothing there
+GENERAL_BASE = {"HGRP/Lit": "_BaseColorMap"}
+
+
 def unbound_base(record: dict, doc: dict) -> dict | None:
     """A lit material that binds no texture to its base property, drawn as the game draws it: the texture the
     shader declares for that property (Purrche's ``_BaseMap``: ``white``) times ``_BaseColor``, a constant —
     whose alpha counts when the material blends (``_ALPHABLEND_ON``); or ``None`` when the shader is not one
     whose base property is known here."""
     from .shading import base_property
-    prop = base_property({"_shader": record.get("shader"), "maps": record.get("maps", {})})
+    prop = base_property({"_shader": record.get("shader"), "maps": record.get("maps", {})}) \
+        or GENERAL_BASE.get(record.get("shader"))
     if prop is None or prop in record.get("maps", {}):
         return None
     declared = next((p for p in doc["m_ParsedForm"]["m_PropInfo"]["m_Props"] if p["m_Name"] == prop), None)
@@ -212,7 +222,7 @@ def _blend(variant: SC.Variant, record: dict, defaults: dict) -> str:
         return int(_state(blend.get(key) or {}, record, defaults))
     pair = (factor("srcBlend"), factor("destBlend"))
     if pair == (ZERO, ONE):
-        raise BakeError("混合方式 (Zero, One) 不改變畫面，不畫顏色")
+        raise NoColour("混合方式 (Zero, One) 不改變畫面，不畫顏色")
     if pair == (ONE, ONE_MINUS_SRC_ALPHA):
         return "premultiplied"
     if pair == (SRC_ALPHA, ONE_MINUS_SRC_ALPHA):
@@ -453,7 +463,7 @@ def _cache_key(name: str, record: dict, document: dict, arrays: dict, doc: dict)
         digest.update(entry["file"].encode())
     for index, part in enumerate(document["parts"]):
         if name in part["materials"]:
-            for key in ("tri", "slot", "co", "no", "col", "uv0", "uv1", "uv2", "uv3"):
+            for key in ("tri", "slot", "co", "no", "tan", "col", "uv0", "uv1", "uv2", "uv3"):
                 if f"p{index}_{key}" in arrays:
                     digest.update(np.ascontiguousarray(arrays[f"p{index}_{key}"]).tobytes())
     return digest.hexdigest()[:24]
@@ -509,7 +519,7 @@ def complete(document_path: Path, shaders, log=print) -> list[str]:
             if doc is None:
                 raise BakeError(f"找不到 shader {record.get('shader')}")
             if _draws_no_colour(doc, record):
-                raise BakeError(f"{record.get('shader')} 只寫深度，不畫顏色")
+                raise NoColour(f"{record.get('shader')} 只寫深度，不畫顏色")
             constant = unbound_base(record, doc)
             if constant is not None:
                 document["materials"][name] = constant
@@ -522,6 +532,9 @@ def complete(document_path: Path, shaders, log=print) -> list[str]:
                 _keep(key, baked, folder)
             document["materials"][name] = baked
             log(f"{name}：以遊戲的 {record.get('shader')} 烘焙")
+        except NoColour as reason:
+            document["materials"][name] = dict(record, native_surface_unmapped=True, unmapped_reason=str(reason))
+            log(f"{name}：遊戲也不畫它的顏色，維持不可見（{reason}）")
         except (ValueError, vm.ShaderError, KeyError, OSError) as failure:    # BakeError, ShaderCodeError…
             document["materials"][name] = dict(record, native_surface_unmapped=True, unmapped_reason=str(failure))
             refused.append(f"{name}（{failure}）")

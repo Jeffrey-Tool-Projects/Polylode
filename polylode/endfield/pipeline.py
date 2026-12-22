@@ -37,7 +37,7 @@ from .convert import (Assets, ConvertError, NothingToConvert, Report,
 from .exporter import ExportError, Exporter, Secondary
 from .material import MaterialError
 from .staged import Ref, Staged
-from .unitymesh import MeshError
+from .unitymesh import READING, MeshError
 
 Log = Callable[[str], None] | None
 
@@ -244,7 +244,7 @@ class Pipeline:
         """The JSON stored beside the item (:mod:`.components`)."""
         names = node_names(pf)
         kept, seen = K.kept_components(self.staged, self.cabs, pf, names)
-        extra = {"components": kept, "classes": seen,
+        extra = {"components": kept, "classes": seen, "reading": READING,
                  "paths": {names[tid]: P.node_path(pf, tid) for tid in pf.nodes}}
         avatar = K.animator_avatar(self.staged, self.cabs, pf)
         if avatar is not None and self.staged.has(avatar):

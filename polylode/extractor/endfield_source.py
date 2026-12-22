@@ -165,26 +165,22 @@ class EndfieldSource:
 
     @damage_explained()
     def export(self, model: Model, settings, output: Path, formats: list[str], log: Log) -> list[Path]:
-        from ..endfield import pipeline as PL
         from ..endfield import poses as P
         from ..endfield import store
+        from ..endfield.unitymesh import READING
         from .sources import blender_for, shared_writes
         blender = blender_for(settings, formats, BLENDER)
         with own_store(), shared_writes("endfield", log):
             # what the store shares between models — a prefab converted, a character's clips decoded — is written by
             # one job at a time; the rest of the export runs beside the others
             if not store.has("chara", model.ident):
-                pipeline = self._pipeline(settings, log)
-                job = next((j for j in PL.select(pipeline.assets, ["chara"]) if j.ident == model.ident), None)
-                if job is None:
-                    raise ExtractorError(f"安裝裡沒有 {model.ident}")
-                progress.step("從安裝轉換預製物")
-                result = pipeline.run([job])
-                key = f"chara/{model.ident}"
-                if key in result.failed:
-                    raise ExtractorError(f"{model.ident} 轉換失敗：{result.failed[key]}")
-                if key in result.empty:
-                    raise ExtractorError(f"{model.ident} 沒有網格")
+                self._convert(model, settings, log)
+            elif (store.read_extra("chara", model.ident) or {}).get("reading") != READING:
+                try:
+                    self._convert(model, settings, log, again=True)
+                except (LookupError, OSError, RuntimeError, ValueError) as failure:
+                    # what an earlier version read of it is whole but for what that version left out
+                    log(f"沒辦法重新讀取這個模型，沿用先前轉換的資料：{failure}")
             if settings.poses:                            # the clips decoded only when the poses are asked for
                 P.ensure(str((store.read_extra("chara", model.ident) or {}).get("model") or ""),
                          lambda: self._pipeline(settings, log), log)
@@ -206,6 +202,21 @@ class EndfieldSource:
                                if settings.poses or settings.expressions else None,
                                pose_clips=settings.poses, expressions=settings.expressions,
                                export_shaders=settings.export_shaders, parallel=True, statement=statement)
+
+    def _convert(self, model: Model, settings, log: Log, again: bool = False) -> None:
+        """*model* read from the installation into the store; *again* in place of what is there."""
+        from ..endfield import pipeline as PL
+        pipeline = self._pipeline(settings, log)
+        job = next((j for j in PL.select(pipeline.assets, ["chara"]) if j.ident == model.ident), None)
+        if job is None:
+            raise ExtractorError(f"安裝裡沒有 {model.ident}")
+        progress.step("從安裝轉換預製物")
+        result = pipeline.run([job], force=again)
+        key = f"chara/{model.ident}"
+        if key in result.failed:
+            raise ExtractorError(f"{model.ident} 轉換失敗：{result.failed[key]}")
+        if key in result.empty:
+            raise ExtractorError(f"{model.ident} 沒有網格")
 
     def _locked_shaders(self, settings, names: list[str], log: Log) -> dict[str, str]:
         from .sources import shared_writes

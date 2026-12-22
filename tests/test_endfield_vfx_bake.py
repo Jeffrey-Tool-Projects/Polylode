@@ -153,3 +153,29 @@ def test_shader_code_is_read_from_the_object_and_from_the_streamed_segments_alik
     assert SC.blob_entries(doc) == programs
     with pytest.raises(SC.ShaderCodeError):                              # a read without the .resS
         SC.blob_entries(dict(doc, subShaderBlobs=[dict(sub, m_StreamedBlob=None)]))
+
+
+def test_the_engines_default_material_is_the_white_its_shader_declares():
+    lit = {"m_ParsedForm": {"m_PropInfo": {"m_Props": [{"m_Name": "_BaseColorMap",
+                                                        "m_DefTexture": {"m_DefaultName": "white"}}]}}}
+    record = {"shader": "HGRP/Lit", "keywords": [], "maps": {"_MROMap": {}}, "colors": {"_BaseColor": [1, 1, 1, 1]}}
+    assert VB.unbound_base(record, lit)["constant_color"] == [1.0, 1.0, 1.0, 1.0]
+    assert VB.unbound_base(dict(record, maps={"_BaseColorMap": {}}), lit) is None
+
+
+def test_a_material_the_game_draws_nothing_with_is_no_failure(tmp_path, monkeypatch):
+    monkeypatch.setattr(SC, "load", lambda name: {"m_ParsedForm": {"m_Name": name}})
+    monkeypatch.setattr(VB, "_draws_no_colour", lambda *_: True)
+    path = document(tmp_path, {"M_fx_depth": {"shader": "HGRP/DepthOnly", "maps": {}, "base": None}})
+    said = []
+    assert VB.complete(path, None, log=said.append) == []
+    record = json.loads(path.read_text(encoding="utf-8"))["materials"]["M_fx_depth"]
+    assert record["native_surface_unmapped"] is True and "只寫深度" in record["unmapped_reason"]
+    assert len(said) == 1 and "維持不可見" in said[0]
+
+
+def test_a_bake_is_made_again_when_the_meshs_tangents_change():
+    doc = {"m_ParsedForm": {"m_Name": "s", "m_SubShaders": [{"m_Passes": [{"m_State": {}}]}]}}
+    scene, record = {"parts": [{"materials": ["m"]}]}, {"maps": {}}
+    without = VB._cache_key("m", record, scene, {"p0_co": np.zeros((3, 3))}, doc)
+    assert without != VB._cache_key("m", record, scene, {"p0_co": np.zeros((3, 3)), "p0_tan": np.ones((3, 4))}, doc)
