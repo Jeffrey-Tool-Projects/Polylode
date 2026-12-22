@@ -118,7 +118,7 @@ main h3 { font-size: 17px; margin: 22px 0 8px; }
 .warn { background: var(--warn-soft); border-left: 4px solid var(--warn-line); }
 
 figure { margin: 16px 0; }
-figure img {
+figure img, figure video {
   width: 100%;
   height: auto;
   border: 1px solid var(--line);

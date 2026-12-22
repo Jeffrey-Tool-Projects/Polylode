@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polylode 使用教學</title>
-<meta name="description" content="一步一步教你用 Polylode 把已安裝遊戲的角色模型匯出成 glTF、FBX 與 Blender 檔。">
+<meta name="description" content="用 Polylode 把已安裝遊戲的角色模型匯出成 glTF、FBX 與 Blender 檔。">
 <link rel="stylesheet" href="../assets/guide.css">
 </head>
 <body>
@@ -23,165 +23,201 @@
 <aside class="toc">
   <ol>
     <li><a href="#download">下載與啟動</a></li>
-    <li><a href="#settings">基本設定</a></li>
-    <li><a href="#games">各遊戲的準備</a></li>
-    <li><a href="#scan">掃描安裝</a></li>
-    <li><a href="#preview">搜尋與預覽</a></li>
-    <li><a href="#export">勾選與匯出</a></li>
-    <li><a href="#open">開啟匯出的檔案</a></li>
+    <li><a href="#settings">設定遊戲</a></li>
+    <li><a href="#games">AES 金鑰</a></li>
+    <li><a href="#scan">掃描</a></li>
+    <li><a href="#preview">預覽</a></li>
+    <li><a href="#export">匯出</a></li>
+    <li><a href="#open">使用匯出的檔案</a></li>
     <li><a href="#viewer">模型檢視器</a></li>
-    <li><a href="#share">分享到 Discord</a></li>
+    <li><a href="#share">分享到網頁與 Discord</a></li>
+    <li><a href="#reference">設定與快速鍵</a></li>
     <li><a href="#trouble">疑難排解</a></li>
   </ol>
 </aside>
 
 <main>
 <h1>Polylode 使用教學</h1>
-<p class="lead">Polylode 會從你電腦上已安裝的遊戲讀出角色模型，寫成帶貼圖與骨架的 glTF（<code>.glb</code>）、FBX 與 Blender（<code>.blend</code>）檔。
-目前支援《明日方舟：終末地》、《少女前線 2：追放》、《鳴潮》、《白銀之城》（Silver Palace），以及已轉換好的模型。下面照實際使用的順序一步一步說明。</p>
+<p class="lead">Polylode 把電腦上已安裝遊戲的角色模型，轉成帶貼圖與骨架的 <code>.glb</code>、FBX 和 Blender 檔。支援明日方舟：終末地、少女前線 2：追放、鳴潮與白銀之城。第一次使用時照順序做就可以。</p>
+<figure><video controls preload="none" poster="../../Description/Images/intro_zh_TW.jpg"><source src="../../Description/Videos/intro_zh_TW.mp4" type="video/mp4"></video>
+<figcaption>介紹影片：從找到遊戲到匯出完成，大約一分鐘</figcaption></figure>
 
 <h2 id="download">1. 下載與啟動</h2>
 <div class="step"><span class="n">1</span><strong class="title">下載</strong>
-  <p>到 <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases">Releases</a> 下載最新的 <code>Polylode-&lt;版本&gt;-windows-x64.zip</code>。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">解壓縮</strong>
-  <p>解壓到任何資料夾都可以，例如 <code>D:\Tools\Polylode</code>。不需要安裝，裡面已經附上需要的工具：AnimeStudio（終末地用）、Unreal 讀取器（鳴潮與白銀之城用）、.NET 10 執行環境，
-  以及給沒有顯示卡驅動的電腦用的軟體 OpenGL。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">執行 <code>Polylode.exe</code></strong>
-  <p>視窗語言預設跟隨 Windows；要換的話到 <span class="ui">設定 → 語言</span>，切換後立即生效（English、繁體中文、简体中文、日本語、한국어）。</p></div>
-<div class="note">需求：Windows 10 或 11（64 位元）。只有要輸出 <code>.blend</code> 時才需要 Blender 4.x 或 5.x。設定與所有快取都放在 <code>%LOCALAPPDATA%\Polylode</code>。</div>
+  <p>到<a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases/latest">最新版本</a>下載
+  <code>Polylode-&lt;版本&gt;-windows-x64.zip</code>。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">解壓縮，執行 <code>Polylode.exe</code></strong>
+  <p>放在哪個資料夾都可以。不需要安裝，用到的工具都在資料夾裡。</p></div>
+<div class="note">需要 64 位元的 Windows 10 或 11。只有 <code>.blend</code> 需要 Blender 4.x 或 5.x。介面跟隨 Windows 的語言，可以在 <span class="ui">設定 → 語言</span> 更改。</div>
 
-<h2 id="settings">2. 基本設定</h2>
-<p>打開 <span class="ui">設定</span> 頁。設定在輸入時就會存下來，不必另外按儲存。</p>
-<figure><img src="../images/settings.png" alt="設定頁"><figcaption>設定頁：安裝資料夾、工具、輸出與語言（英文介面）</figcaption></figure>
-<div class="step"><span class="n">1</span><strong class="title">輸出資料夾</strong>
-  <p>匯出的檔案放這裡，每個模型一個資料夾：<code>&lt;輸出資料夾&gt;\&lt;遊戲&gt;\&lt;模型編號&gt;\</code>。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">匯出格式</strong>
-  <p>勾選要的格式：<code>.glb</code>、FBX、<code>.blend</code>，可以多選。<code>.glb</code> 與 FBX 由 Polylode 自己寫，不需要 Blender。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Blender 執行檔（選填）</strong>
-  <p>只有要 <code>.blend</code> 時才需要，指到 <code>blender.exe</code>。設定之後，每個 <code>.glb</code> 與 FBX 也會在 Blender 裡讀回核對一次，確認檔案正確。</p></div>
-<div class="step"><span class="n">4</span><strong class="title">安裝資料夾與工具</strong>
-  <p>可以先留空。第一次掃描時程式會詢問，並列出它在 Steam 遊戲庫裡找到的安裝；選遊戲本身的資料夾、上一層或裡面的資料夾都可以，旁邊打勾表示路徑存在。
-  工具欄位留空就會用程式附帶的版本。</p></div>
+<h2 id="settings">2. 設定遊戲</h2>
+<p>打開 <span class="ui">設定</span>。所有變更都會立即儲存。</p>
+<figure><img src="../../Description/Images/zh_TW/settings.png" alt="設定頁"><figcaption>每個路徑都會標示有沒有找到</figcaption></figure>
+<div class="step"><span class="n">1</span><strong class="title">選擇輸出資料夾</strong>
+  <p>匯出的模型放在 <code>&lt;輸出資料夾&gt;\&lt;遊戲&gt;\&lt;模型編號&gt;\</code>。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">勾選匯出格式</strong>
+  <p>不確定的話，保留 <code>.glb</code> 就好。各格式的差別見<a href="#open">使用匯出的檔案</a>。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">按 <span class="ui">在 Steam 尋找遊戲</span></strong>
+  <p>找到的遊戲會自動填入，已經設定的路徑不會更動。用其他啟動器安裝的遊戲請按 <span class="ui">瀏覽…</span>，選遊戲資料夾、它的上一層或裡面一層都可以。</p></div>
+<div class="note">這一頁也可以先略過。掃描時會詢問需要的項目；工具欄位留空時，會使用程式附帶的工具。</div>
 
-<h2 id="games">3. 各遊戲的準備</h2>
+<h2 id="games">3. AES 金鑰（鳴潮與白銀之城）</h2>
+<p>這兩個遊戲的封存檔有加密。Polylode 需要你這個遊戲版本的金鑰，程式不附帶。金鑰檔是含有 <code>mainKey</code> 與
+<code>dynamicKeys</code> 的 JSON 檔。</p>
+<div class="step"><span class="n">1</span><strong class="title">已經有金鑰檔</strong>
+  <p>放在下載、文件、桌面、程式旁、<code>%LOCALAPPDATA%\Polylode</code> 或遊戲安裝資料夾，Polylode 會自動找到。白銀之城的檔名要包含 <code>silver</code>。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">找不到時會詢問你</strong>
+  <p>選擇檔案，或貼上金鑰：<code>0x</code> 加 64 位十六進位數字，或整份 JSON。之後會記住。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">只有鳴潮：讓 Polylode 尋找</strong>
+  <p><span class="ui">自動取得 AES 金鑰</span> 會搜尋你電腦上的遊戲檔，有些遊戲版本找不到。
+  <span class="ui">下載公開 AES 金鑰…</span> 會在你同意後，從第三方專案下載。兩種方式都會先用你的安裝驗證，通過才儲存。</p></div>
+<div class="note">白銀之城的某些版本可能還需要 <code>.usmap</code> 映射檔，可以在 <span class="ui">設定</span> 指定，屬於選填。</div>
+
+<h2 id="scan">4. 掃描</h2>
+<p>打開遊戲的頁面，按 <span class="ui">掃描安裝</span>。</p>
+<figure><img src="../../Description/Images/zh_TW/scan.png" alt="掃描安裝"><figcaption>進度條顯示目前的步驟與進度</figcaption></figure>
 <table>
-  <tr><th>遊戲</th><th>需要準備</th><th>第一次掃描</th></tr>
-  <tr><td>明日方舟：終末地</td><td>只要安裝資料夾</td><td>從安裝建立資產對照表，要數十分鐘，分批進行；中途關掉不會損失，下次掃描接著做。</td></tr>
-  <tr><td>少女前線 2：追放</td><td>只要安裝資料夾</td><td>建立 bundle 索引（幾分鐘），並檢查哪些根節點是角色模型。</td></tr>
-  <tr><td>鳴潮</td><td>安裝資料夾＋你自己的 <b>AES 金鑰檔</b></td><td>從封存檔讀出角色表。</td></tr>
-  <tr><td>白銀之城（Silver Palace）</td><td>安裝資料夾＋你自己的 <b>AES 金鑰檔</b>（選填 <code>.usmap</code> 映射檔）</td><td>以 CUE4Parse 掛載加密的 UE 5.4 封存檔，並驗證各角色的骨骼網格部件（身體、頭部、頭髮、配件）。</td></tr>
+  <tr><th>遊戲</th><th>第一次掃描</th></tr>
+  <tr><td>明日方舟：終末地</td><td>分批建立安裝的索引，需要幾十分鐘。中途停止的話，下次會接著做。</td></tr>
+  <tr><td>少女前線 2：追放</td><td>建立遊戲檔的索引，需要幾分鐘。</td></tr>
+  <tr><td>鳴潮</td><td>從封存檔讀出角色表。</td></tr>
+  <tr><td>白銀之城</td><td>開啟加密的封存檔，並檢查每個角色的部件。</td></tr>
 </table>
-<h3>鳴潮與白銀之城的 AES 金鑰</h3>
-<p>兩款遊戲的檔案都是加密的，需要符合你遊戲版本的金鑰；程式不能附帶它。金鑰檔是一個 JSON，含 <code>mainKey</code> 與 <code>dynamicKeys</code>。白銀之城若遇未帶版本屬性，可另提供選填的 <code>.usmap</code> 映射檔。</p>
-<div class="step"><span class="n">1</span><strong class="title">放到程式找得到的地方</strong>
-  <p>第一次掃描、預覽或匯出前，程式會在這些地方找已有的金鑰檔：程式旁邊、它的資料夾、遊戲安裝資料夾與上一層、下載、文件、桌面（白銀之城會比對檔名含 <code>silver</code> 的檔案）。找到就直接用。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">找不到時會跳出說明</strong>
-  <p>對話框會說明需要什麼。你可以選金鑰檔，或直接貼上金鑰（<code>0x</code> 加 64 個十六進位字元，或 JSON），程式會存成金鑰檔，之後記住。</p></div>
+<ul>
+  <li>遊戲更新之前，再次掃描都很快。遊戲更新後請重新掃描。</li>
+  <li>清單會保留，下次開啟時直接列出，並寫出掃描日期。</li>
+  <li><span class="ui">停止掃描</span> 可以中途停止。新的掃描完成之前，原本的清單都還在。</li>
+</ul>
 
-<h2 id="scan">4. 掃描安裝</h2>
-<div class="step"><span class="n">1</span><strong class="title">打開遊戲的分頁，按 <span class="ui">掃描安裝</span></strong>
-  <p>狀態列下方的進度條會顯示目前步驟，能計數的步驟會顯示數量。</p></div>
-<figure><img src="../images/scan.png" alt="掃描安裝"><figcaption>掃描中：每個能計數的步驟都有自己的進度條</figcaption></figure>
-<div class="step"><span class="n">2</span><strong class="title">之後的掃描會沿用結果</strong>
-  <p>遊戲沒更新前，之後掃描都很快。遊戲更新後請重新掃描；GF2 若在掃描後安裝有變，預覽或匯出時會提醒。</p></div>
-
-<h2 id="preview">5. 搜尋與預覽</h2>
+<h2 id="preview">5. 預覽</h2>
+<figure><img src="../../Description/Images/zh_TW/preview.png" alt="模型清單與預覽"><figcaption>左邊是清單，右邊是模型</figcaption></figure>
 <div class="step"><span class="n">1</span><strong class="title">找到模型</strong>
-  <p>在搜尋框（<span class="ui">搜尋角色、衣裝或編號…</span>）輸入角色名、衣裝或編號來篩選清單。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">選一列，按 <span class="ui">預覽</span>（或雙擊）</strong>
-  <p>第一次預覽會先轉換（幾秒到一分鐘，有自己的進度條）；之後選到這一列就直接從快取顯示。模型載入時會自動置中並框住整個模型。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">操作</strong>
-  <p><kbd>左鍵拖曳</kbd> 旋轉、<kbd>右鍵拖曳</kbd> 平移、<kbd>滾輪</kbd> 縮放。</p></div>
-<div class="step"><span class="n">4</span><strong class="title">另存 GLB 或按 <span class="ui">重新轉換</span></strong>
-  <p>預覽會保持第一次轉換的樣子。按 <span class="ui">另存 GLB</span> 可直接把快取裡的原始 <code>.glb</code> 存到指定位置。更新了 Polylode 或遊戲之後，按 <span class="ui">重新轉換</span> 重做；新的完成才會取代舊的，失敗時舊的仍保留。</p></div>
-<figure><img src="../images/preview.png" alt="模型清單與預覽"><figcaption>模型清單與預覽，視角自動對準整個模型</figcaption></figure>
-
-<h2 id="export">6. 勾選與匯出</h2>
-<div class="step"><span class="n">1</span><strong class="title">勾選模型</strong>
-  <p>勾選要匯出的列；<span class="ui">全選</span>、<span class="ui">全不選</span> 只作用在搜尋後看得到的列。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">按 <span class="ui">匯出勾選的模型</span></strong>
-  <p>下方佇列一次處理一個：⏳ 等待、▶ 進行中、✓ 已寫出、✗ 失敗（旁邊的記錄會寫原因）。佇列下的進度條數模型，再下面一條顯示正在寫的那個模型的步驟。
-  匯出進行中關閉視窗會先詢問。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">到輸出資料夾拿檔案</strong>
-  <p>檔案在 <code>&lt;輸出資料夾&gt;\&lt;遊戲&gt;\&lt;模型編號&gt;\</code>。貼圖都包在檔案裡；旁邊的 <code>.json</code> 記錄骨頭路徑與每個材質的原始數值。白銀之城的正式匯出預設還會附上 <code>.shaders</code> 資料夾與參照貼圖（<code>texture_maps.json</code>），新 <code>.glb</code> 也會寫入標準 MRA／法線貼圖。</p></div>
-
-<h2 id="open">7. 開啟匯出的檔案</h2>
+  <p>在搜尋框輸入角色、衣裝或編號。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">選取那一列，按 <span class="ui">預覽</span></strong>
+  <p>也可以雙擊，或按 <kbd>Enter</kbd>。第一次預覽要轉換模型，需要幾秒到幾分鐘；之後選取那一列就會直接顯示。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">轉動模型</strong>
+  <p><kbd>左鍵拖曳</kbd> 旋轉，<kbd>右鍵拖曳</kbd> 平移，<kbd>滾輪</kbd> 縮放。</p></div>
+<p>畫面下方的控制項：</p>
 <table>
-  <tr><th>格式</th><th>適合</th><th>說明</th></tr>
-  <tr><td><code>.glb</code></td><td>任何 3D 軟體、網頁檢視器</td><td>只放畫面上看得到的部件，在哪個軟體開都和預覽一樣。</td></tr>
-  <tr><td>FBX</td><td>Blender、Unity、Maya 等</td><td>另外保留隱藏的部件（較低細節層級、可替換部件的其他版本），開啟後是隱藏狀態，需要時再打開。</td></tr>
-  <tr><td><code>.blend</code></td><td>Blender</td><td>和 FBX 一樣保留隱藏部件，材質疊層保持真正的分層。</td></tr>
+  <tr><th>控制項</th><th>作用</th></tr>
+  <tr><td><span class="ui">姿勢</span></td><td>切換角色的展示姿勢。角色有姿勢時才會出現。</td></tr>
+  <tr><td><span class="ui">表情</span></td><td>把表情疊在姿勢上。角色有表情時才會出現。</td></tr>
+  <tr><td><span class="ui">著色</span></td><td>攝影棚燈光，或接近遊戲畫面的著色。</td></tr>
+  <tr><td><span class="ui">另存 GLB</span></td><td>照原樣儲存預覽的檔案，不含預覽的燈光與目前的姿勢。</td></tr>
+  <tr><td><span class="ui">重新轉換</span></td><td>重新產生預覽，適合在 Polylode 或遊戲更新後使用。新的完成之前，舊的會保留。</td></tr>
 </table>
-<div class="note">材質照遊戲的畫法寫出：裁切、半透明、眼影與眼睛高光疊層、特效材質（例如終末地角色的翅膀）與發光貼圖。
-特效的光在 glTF／FBX 裡寫成「發光」，所以在場景沒有燈光時也看得到。</div>
+
+<h2 id="export">6. 匯出</h2>
+<div class="step"><span class="n">1</span><strong class="title">勾選模型</strong>
+  <p><kbd>空白鍵</kbd> 勾選目前選取的列。<span class="ui">全選</span> 勾選搜尋結果，<span class="ui">只看勾選的</span>
+  列出已經選好的模型。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">按 <span class="ui">匯出勾選的模型</span></strong>
+  <p>按鈕旁邊會顯示格式與資料夾，按 <span class="ui">變更…</span> 可以前往設定修改。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">查看佇列</strong>
+  <p>佇列和記錄會在視窗下方打開。<span class="ui">佇列與記錄</span> 可以顯示或收起它們。</p></div>
+<figure><img src="../../Description/Images/zh_TW/export.png" alt="正在匯出模型"><figcaption>左邊是佇列，右邊是記錄</figcaption></figure>
+<table>
+  <tr><th>記號</th><th>狀態</th><th>可以做什麼</th></tr>
+  <tr><td>⏳ ▶</td><td>等待中、進行中</td><td>按右鍵停止那一個，或按 <span class="ui">停止全部</span></td></tr>
+  <tr><td>✓</td><td>已寫出</td><td>雙擊在檢視器開啟，按右鍵開啟資料夾</td></tr>
+  <tr><td>✗</td><td>失敗，原因寫在記錄裡</td><td>按右鍵複製錯誤訊息，或按 <span class="ui">重試失敗的</span></td></tr>
+  <tr><td>⊘</td><td>被你停止</td><td>按 <span class="ui">重試失敗的</span> 重新排入</td></tr>
+</table>
+<p>一個模型失敗不會影響其他模型。還有工作在進行時關閉視窗，會先詢問。</p>
+
+<h2 id="open">7. 使用匯出的檔案</h2>
+<table>
+  <tr><th>格式</th><th>適合</th><th>內容</th></tr>
+  <tr><td><code>.glb</code></td><td>網頁檢視器與各種 3D 軟體</td><td>預覽看到的樣子：貼圖、骨架、形狀鍵、姿勢與表情。</td></tr>
+  <tr><td>FBX</td><td>Blender、Unity、Maya</td><td>另外包含隱藏的部件，例如較低的細節層級與部件的其他版本，需要時再顯示。</td></tr>
+  <tr><td><code>.blend</code></td><td>Blender</td><td>內容和 FBX 相同，材質層保留為真正的圖層。</td></tr>
+</table>
+<ul>
+  <li><b>FBX 旁邊的檔案要一起保留。</b><code>.islandlife.json</code> 與 <code>textures</code> 資料夾放著 FBX 裝不下的骨骼表、材質數值與其他貼圖。</li>
+  <li><b>角色著色。</b>白銀之城匯出時會另外寫出 <code>.shaders</code> 資料夾；設定 Blender 時還會有
+  <code>.shaded.blend</code>。其他遊戲可以在 <span class="ui">設定</span> 開啟，每個模型會多花幾分鐘。</li>
+  <li><b>材質</b>照各遊戲自己的著色器規則寫出。沒辦法照原樣畫的材質會設為不可見，並列在記錄裡。</li>
+</ul>
 
 <h2 id="viewer">8. 模型檢視器</h2>
-<figure><img src="../images/viewer.png" alt="模型檢視器"><figcaption>模型檢視器與檔案內容</figcaption></figure>
-<div class="step"><span class="n">1</span><strong class="title">開啟模型</strong>
-  <p>清單列出輸出資料夾裡的模型（最新的在前）。也可以按 <span class="ui">開啟檔案…</span>、把檔案拖進視窗，或用 <code>Polylode.exe &lt;檔案&gt;</code> 開啟
-  （可設成 Windows 的「開啟檔案」程式）。支援 <code>.glb</code>、<code>.gltf</code>、<code>.fbx</code>、<code>.obj</code>。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">檢視</strong>
-  <p><span class="ui">正面</span>、<span class="ui">背面</span>、<span class="ui">左側</span>、<span class="ui">右側</span>、<span class="ui">上方</span> 轉到指定視角；
-  <span class="ui">線框</span>、背景深淺與 <span class="ui">光</span> 改變畫法。右邊列出 glTF 的內容（網格、頂點、骨頭、形態鍵、各材質的混合方式），並標出用舊規則寫出、建議重新匯出的檔案。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">刪除</strong>
-  <p><span class="ui">刪除…</span> 會把模型、同名的檔案與它的貼圖資料夾移到資源回收筒，可以還原。</p></div>
-<div class="step"><span class="n">4</span><strong class="title">分享</strong>
-  <p><span class="ui">分享到 GitHub Pages…</span> 把顯示中的 <code>.glb</code> 放到你自己的網頁上，給 Discord 用：見
-  <a href="#share">分享到 Discord</a>。</p></div>
+<figure><img src="../../Description/Images/zh_TW/viewer.png" alt="模型檢視器"><figcaption>左邊是檔案，右邊是檔案內容</figcaption></figure>
+<ul>
+  <li><b>開啟模型：</b>從輸出資料夾的清單選取、按 <span class="ui">開啟檔案…</span>，或把檔案拖進視窗任何位置。支援 <code>.glb</code>、<code>.gltf</code>、<code>.fbx</code> 與 <code>.obj</code>，也可以把 <code>Polylode.exe</code>
+  設為它們的「開啟檔案」程式。</li>
+  <li><b>查看：</b><span class="ui">正面</span>、<span class="ui">背面</span>、<span class="ui">左側</span>、
+  <span class="ui">右側</span>、<span class="ui">上方</span> 切換視角；<span class="ui">線框</span>、背景按鈕與
+  <span class="ui">光</span> 改變顯示方式。</li>
+  <li><b>檔案內容：</b><span class="ui">檔案內容</span> 顯示或收起 glTF 的內容。用舊規則寫出的檔案會標示出來，提醒你重新匯出。</li>
+  <li><b>刪除：</b><span class="ui">刪除…</span> 把選取的模型與旁邊的檔案移到資源回收筒。按住 <kbd>Ctrl</kbd> 或
+  <kbd>Shift</kbd> 可以選取多個。</li>
+</ul>
 
-<h2 id="share">9. 分享到 Discord（透過 GitHub Pages）</h2>
-<p>Discord 不能顯示 3D 模型，貼上去的 <code>.glb</code> 只是一個下載檔。Polylode 把模型分享成你自己 GitHub 帳號裡 GitHub Pages 網站上的一個網頁：
-網頁在任何瀏覽器裡都能轉動模型，網址貼到 Discord 會顯示成帶模型圖片的卡片。不用 clone；只有超過 12 MB 的檔案要裝 Git 來推送（GitHub 的上傳 API 不收更大的請求）。</p>
-<div class="step"><span class="n">1</span><strong class="title">開啟一個 <code>.glb</code>，按 <span class="ui">分享到 GitHub Pages…</span></strong>
-  <p>在模型檢視器裡。它會先說模型會公開在哪個網址，問過你才繼續。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">登入 GitHub（第一次）</strong>
-  <p>瀏覽器會開啟 GitHub 的登入頁，程式顯示一組短代碼（已複製）：輸入代碼並授權 Polylode。它只要求 <code>public_repo</code>（建立與寫入公開倉庫），
-  授權只存在這台電腦，並以你的 Windows 使用者加密保存。<span class="ui">設定 → GitHub 帳號 → 登出</span> 會把它刪掉；也可以在 GitHub 的 Settings → Applications 撤銷。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">上傳</strong>
-  <p>它會在你的帳號建立公開倉庫 <code>polylode-models</code>（只有第一次），再把 <code>models/&lt;名稱&gt;/</code>：模型、照預覽畫出的 1200×630 卡片圖與網頁，
-  連同列出所有分享模型的網站首頁，以一個 commit 上傳。每一步都寫在記錄裡。</p></div>
-<div class="step"><span class="n">4</span><strong class="title">開啟 Pages（一次）</strong>
-  <p>如果這個倉庫的 Pages 還沒開啟，訊息會有 <span class="ui">開啟 Pages 設定</span>：選 <span class="ui">Deploy from a branch</span>、<code>main</code>、
-  <code>/ (root)</code>，按 Save。從程式直接開啟需要存取你所有私人倉庫的權限，程式不會要這個權限。</p></div>
-<div class="step"><span class="n">5</span><strong class="title">把網址貼到 Discord</strong>
-  <p>網址已複製：<code>https://&lt;帳號&gt;.github.io/polylode-models/models/&lt;名稱&gt;/</code>。GitHub Pages 通常一兩分鐘後更新。
-  在 Discord 會顯示成卡片；點開的網頁可以用滑鼠或手指轉動模型。</p></div>
-<div class="note"><b>姿勢。</b> 匯出的 <code>.glb</code> 會帶著角色介面播放的每一個姿勢：在那裡停留的姿勢排在前面，姿勢之間的轉場動作接在後面
-（終末地角色的 <code>ui</code> 動作，第一次從安裝解碼，大約半分鐘；少女前線 2 服裝在戰鬥以外的動作——宿舍、衣櫃、臥室、結局——
-第一次匯出時建一次名稱索引，幾分鐘；鳴潮角色在自己骨架上的 <code>CommonAnim/UiAnim</code> 動作，用這個版本建置的讀取器解碼，舊版讀取器會略過）。
-分享的網頁有 <span class="ui">Pose</span> 選單可以切換，卡片圖顯示第一個姿勢。<span class="ui">設定 → 姿勢</span> 可以關掉；預覽一律不含姿勢。
-只寫姿勢需要的關鍵格（前後兩格之間的動作差在 0.1 mm 與 0.01° 以內的格就省略），三十幾個姿勢的模型也遠低於 GitHub 單檔 100 MB 的上限。</div>
-<div class="note">已經有自己的 Pages 網站？把 <span class="ui">設定 → GitHub Pages 網站資料夾</span> 指到它在本機的 clone，分享就會改成提交到那裡、用 Git 推送。</div>
-<div class="warn">分享出去的東西都是公開的，連模型檔也是。模型來自遊戲，請自行確認可以分享。只能分享 <code>.glb</code>，最大 100 MB（GitHub 的單檔上限）；
-同一個模型再分享一次會換掉它的網頁。本程式自己的資料夾不能當網站。</div>
+<h2 id="share">9. 分享到網頁與 Discord</h2>
+<p>Discord 不能顯示 3D 模型。Polylode 會把每個模型發佈成你自己 GitHub 帳號裡的一個網頁：任何人都能在瀏覽器裡轉動模型，連結貼到 Discord 時會顯示附有模型圖片的卡片。</p>
+<div class="warn">分享的內容都是公開的，包括模型檔本身。模型來自遊戲，請先確認你可以分享它們。</div>
+<div class="step"><span class="n">1</span><strong class="title">按 <span class="ui">分享到 GitHub Pages…</span></strong>
+  <p>在模型檢視器開啟一個 <code>.glb</code>，或選取多個。Polylode 會列出公開的網址，經你確認才繼續。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">登入 GitHub（只有第一次）</strong>
+  <p>瀏覽器會開啟登入頁，Polylode 顯示一組已複製好的代碼。貼上並授權 Polylode。它只要求寫入公開倉庫的權限，授權會加密保存在這台電腦。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">開啟 Pages（只有第一次）</strong>
+  <p>出現 <span class="ui">開啟 Pages 設定</span> 時按下它，選擇 <span class="ui">Deploy from a branch</span>、
+  <code>main</code>、<code>/ (root)</code>，再按 Save。</p></div>
+<div class="step"><span class="n">4</span><strong class="title">貼上連結</strong>
+  <p>連結已經複製好：<code>https://&lt;帳號&gt;.github.io/polylode-models/models/&lt;名稱&gt;/</code>。新的網頁要等一兩分鐘才會出現。</p></div>
+<ul>
+  <li>模型放在你帳號裡的公開倉庫 <code>polylode-models</code>。再次分享同一個模型會取代原本的網頁。</li>
+  <li>只能分享 100 MB 以下的 <code>.glb</code>。超過 12 MB 的檔案需要安裝 Git。</li>
+  <li>在 GitHub 刪掉模型的資料夾後，按 <span class="ui">更新網站清單</span>。</li>
+  <li>要清除登入，使用 <span class="ui">設定 → GitHub 帳號 → 登出</span>；要撤銷授權，到 GitHub 設定的 Applications。</li>
+  <li>已經有 Pages 網站的話，把 <span class="ui">GitHub Pages 網站資料夾</span> 設為它的本機複本，Polylode 會在那裡提交並用 Git 推送。</li>
+</ul>
 
 <h3 id="activity">在 Discord 裡轉動模型（Discord Activity）</h3>
-<p>Discord 的連結卡片是一張圖。要在 Discord 裡轉動模型，要用 Discord Activity：在 <span class="ui">設定 → Discord Activity</span>
-填 Discord 應用程式的 <b>Application ID</b>，分享網站的首頁同時就是那個應用程式的 Activity。在語音或文字頻道從 Discord 的
-Activity 選單開啟，點一個模型，就能在 Discord 裡轉動、縮放、切換姿勢。</p>
-<div class="step"><span class="n">1</span><strong class="title">把應用程式對應到你的網站</strong>
-  <p>在 Discord 開發者平台、你的應用程式：<span class="ui">Activities → URL Mappings</span>，根 <code>/</code> 指到
-  <code>&lt;帳號&gt;.github.io/polylode-models</code>（不要加 <code>https://</code>），儲存。</p></div>
-<div class="step"><span class="n">2</span><strong class="title">開啟 Activities</strong>
-  <p><span class="ui">Activities → Settings → Enable Activities</span>（要先有 URL 對應）；<span class="ui">Installation</span>
-  勾 User Install 與 Guild Install。</p></div>
-<div class="step"><span class="n">3</span><strong class="title">把 ID 交給 Polylode，再分享一次</strong>
-  <p>把 <b>Application ID</b>（General Information）填到 <span class="ui">設定 → Discord Activity</span>，再分享任一個模型，
-  首頁才會照它寫出。</p></div>
+<p>Discord Activity 讓大家不用離開 Discord 就能轉動你分享的模型。你需要自己的 Discord 應用程式，只要設定一次。</p>
+<div class="step"><span class="n">1</span><strong class="title">把應用程式連到你的網站</strong>
+  <p>在 Discord Developer Portal 打開 <span class="ui">Activities → URL Mappings</span>，把根目錄 <code>/</code> 對應到
+  <code>&lt;帳號&gt;.github.io/polylode-models</code>，不要加 <code>https://</code>。</p></div>
+<div class="step"><span class="n">2</span><strong class="title">啟用 Activities</strong>
+  <p>到 <span class="ui">Activities → Settings → Enable Activities</span> 啟用，並在 <span class="ui">Installation</span> 勾選
+  User Install 與 Guild Install。</p></div>
+<div class="step"><span class="n">3</span><strong class="title">把 ID 填進 Polylode</strong>
+  <p>把 <b>Application ID</b> 填到 <span class="ui">設定 → Discord Activity</span>，再分享任何一個模型一次。之後就能從 Discord 的 Activities 選單開啟。</p></div>
 
-<h2 id="trouble">10. 疑難排解</h2>
+<h2 id="reference">10. 設定與快速鍵</h2>
 <table>
-  <tr><th>狀況</th><th>處理</th></tr>
-  <tr><td>掃描、預覽或匯出前跳出對話框或選檔視窗</td><td>缺少轉換需要的工具，而且程式在常用位置找不到。鳴潮與白銀之城通常是 AES 金鑰檔：選金鑰檔或貼上金鑰，之後會記住。</td></tr>
-  <tr><td>記錄出現「「…」還沒有設定」或「「…」不存在」</td><td>到 <span class="ui">設定</span> 修正那個路徑。</td></tr>
-  <tr><td>沒有寫出 <code>.blend</code></td><td>到 <span class="ui">設定</span> 指定 Blender 執行檔。</td></tr>
-  <tr><td>檢視器顯示「量不到這個檔案的大小」</td><td>讀不到檔案範圍（例如 FBX 7.5），視角放在原點，用滾輪縮放。</td></tr>
-  <tr><td>預覽和舊的匯出長得不一樣</td><td>程式更新後轉換規則可能改了：預覽按 <span class="ui">重新轉換</span>，匯出檔重新匯出一次。</td></tr>
-  <tr><td>記錄寫「沒辦法畫出，設為不可見」</td><td>那個材質無法照遊戲的畫法寫出，程式會把它設為不可見並寫下原因，不會畫成一塊灰白。</td></tr>
-  <tr><td>分享時出現「git push 失敗」</td><td>Git 推送不到網站的倉庫：在 Git 登入 GitHub（例如 Git Credential Manager），並確認自己能從那個資料夾推送。</td></tr>
-  <tr><td>「網站資料夾的 origin 不是 GitHub 倉庫」</td><td>網站資料夾要是某個 GitHub 倉庫的 clone。</td></tr>
-  <tr><td>分享的網址沒有卡片，或網頁找不到</td><td>倉庫沒有開 Pages、免費方案下倉庫是私人的，或 Pages 還沒更新：等一兩分鐘。</td></tr>
-  <tr><td>其他錯誤</td><td>下方記錄保留掃描與匯出輸出的每一行，可以從那裡看原因。</td></tr>
+  <tr><th>設定</th><th>作用</th></tr>
+  <tr><td>姿勢、表情</td><td>寫進 <code>.glb</code>。關閉可以讓檔案變小。</td></tr>
+  <tr><td>白銀之城一併輸出角色著色與貼圖</td><td>預設開啟，寫出 <code>.shaders</code> 資料夾。</td></tr>
+  <tr><td>其他遊戲一併輸出 Blender 角色著色</td><td>預設關閉，每個模型需要幾分鐘。</td></tr>
+  <tr><td>同時匯出</td><td>1 到 4 個，預設 2 個。每個都會各自使用記憶體與 CPU。</td></tr>
+  <tr><td>Blender 執行檔</td><td>寫出 <code>.blend</code> 時需要。設定後，每個匯出的檔案都會再用 Blender 核對。</td></tr>
+</table>
+<table>
+  <tr><th>按鍵</th><th>作用</th></tr>
+  <tr><td><kbd>空白鍵</kbd></td><td>勾選或取消勾選選取的列</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>預覽選取的列</td></tr>
+  <tr><td><kbd>F5</kbd></td><td>掃描；在檢視器則是重新整理清單</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>搜尋</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>顯示或收起佇列與記錄</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></td><td>切換頁面</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>開啟設定</td></tr>
+</table>
+<p>設定與快取都在 <code>%LOCALAPPDATA%\Polylode</code>。</p>
+
+<h2 id="trouble">11. 疑難排解</h2>
+<table>
+  <tr><th>看到的情況</th><th>怎麼處理</th></tr>
+  <tr><td>掃描、預覽或匯出前跳出視窗要求選檔案</td><td>缺少必要的檔案。鳴潮與白銀之城要的是 <a href="#games">AES 金鑰檔</a>。</td></tr>
+  <tr><td>「…」還沒有設定，或「…」不存在</td><td>到 <span class="ui">設定</span> 修正那個路徑。</td></tr>
+  <tr><td>沒有 <code>.blend</code> 檔</td><td>到 <span class="ui">設定</span> 指定 Blender 執行檔。</td></tr>
+  <tr><td>預覽和匯出的樣子不同</td><td>其中一個比較舊。按 <span class="ui">重新轉換</span>，並重新匯出模型。</td></tr>
+  <tr><td>「這個模型用到的資料在損壞的遊戲檔裡」</td><td>遊戲自己的檔案和它的索引不符。用 Steam 的「驗證遊戲檔案的完整性」或官方啟動器修復，再按 <span class="ui">重新掃描</span>。</td></tr>
+  <tr><td>記錄裡寫著「沒辦法畫出，設為不可見」</td><td>那個材質沒辦法照遊戲的樣子寫出，模型的其他部分不受影響。</td></tr>
+  <tr><td>「量不到這個檔案的大小」</td><td>檔案裡找不到有大小的東西。模型會放在原點，請用滾輪縮放。</td></tr>
+  <tr><td>分享的連結沒有卡片或網頁</td><td>等一兩分鐘。還是沒有的話，確認 Pages 已開啟，而且倉庫是公開的。</td></tr>
+  <tr><td>分享時 git push 失敗</td><td>先在 Git 登入 GitHub（例如用 Git Credential Manager），確認自己能推送。</td></tr>
+  <tr><td>網站資料夾的 origin 不是 GitHub 倉庫</td><td>網站資料夾必須是 GitHub 倉庫的本機複本。</td></tr>
+  <tr><td>其他問題</td><td>打開 <span class="ui">佇列與記錄</span>，那裡保留工作印出的每一行。按 <span class="ui">複製記錄</span> 可以貼到<a href="https://github.com/Jeffrey-Tool-Projects/Polylode/issues">問題回報</a>。</td></tr>
 </table>
 
 <footer>Polylode — <a href="https://github.com/Jeffrey-Tool-Projects/Polylode">github.com/Jeffrey-Tool-Projects/Polylode</a></footer>

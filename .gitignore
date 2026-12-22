@@ -27,6 +27,9 @@ UserData/
 preview/
 .idea
 
+# the clone the Unreal reader is built from (tools/wuwa_cli/README.md)
+tools/wuwa_cli/CUE4Parse/
+
 # exported models and scratch
 *.glb
 *.fbx

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Polylode User Guide</title>
-<meta name="description" content="A step-by-step guide to exporting your installed games' character models as glTF, FBX and Blender files with Polylode.">
+<meta name="description" content="How to export the character models of your installed games as glTF, FBX and Blender files with Polylode.">
 <link rel="stylesheet" href="assets/guide.css">
 </head>
 <body>
@@ -23,188 +23,227 @@
 <aside class="toc">
   <ol>
     <li><a href="#download">Download and start</a></li>
-    <li><a href="#settings">Settings</a></li>
-    <li><a href="#games">Getting each game ready</a></li>
-    <li><a href="#scan">Scanning an install</a></li>
-    <li><a href="#preview">Searching and previewing</a></li>
-    <li><a href="#export">Ticking and exporting</a></li>
-    <li><a href="#open">Opening the exported files</a></li>
-    <li><a href="#viewer">The model viewer</a></li>
-    <li><a href="#share">Sharing on Discord</a></li>
+    <li><a href="#settings">Set up your games</a></li>
+    <li><a href="#games">AES keys</a></li>
+    <li><a href="#scan">Scan</a></li>
+    <li><a href="#preview">Preview</a></li>
+    <li><a href="#export">Export</a></li>
+    <li><a href="#open">Use the files</a></li>
+    <li><a href="#viewer">Model viewer</a></li>
+    <li><a href="#share">Share on the web and Discord</a></li>
+    <li><a href="#reference">Settings and keys</a></li>
     <li><a href="#trouble">Troubleshooting</a></li>
   </ol>
 </aside>
 
 <main>
 <h1>Polylode User Guide</h1>
-<p class="lead">Polylode reads the character models out of the games installed on your computer and writes them as textured,
-rigged glTF (<code>.glb</code>), FBX and Blender (<code>.blend</code>) files. It reads Arknights: Endfield, Girls' Frontline 2: Exilium,
-Wuthering Waves, Silver Palace and finished conversions. The steps below follow the order you use it in.</p>
+<p class="lead">Polylode turns the character models of games installed on your PC into textured, rigged
+<code>.glb</code>, FBX and Blender files. It reads Arknights: Endfield, Girls' Frontline 2: Exilium, Wuthering Waves and
+Silver Palace. Follow the steps in order the first time.</p>
+<figure><video controls preload="none" poster="../Description/Images/intro_en.jpg"><source src="../Description/Videos/intro_en.mp4" type="video/mp4"></video>
+<figcaption>Introduction video: from finding a game to the finished file, in about a minute</figcaption></figure>
 
 <h2 id="download">1. Download and start</h2>
 <div class="step"><span class="n">1</span><strong class="title">Download</strong>
-  <p>Take the latest <code>Polylode-&lt;version&gt;-windows-x64.zip</code> from <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases">Releases</a>.</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Unzip it</strong>
-  <p>Anywhere, for example <code>D:\Tools\Polylode</code>. Nothing is installed; it carries what it needs: AnimeStudio (for Endfield),
-  the Unreal Engine reader (for Wuthering Waves and Silver Palace), a .NET 10 runtime, and a software OpenGL for computers without a GPU driver.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Run <code>Polylode.exe</code></strong>
-  <p>The window follows your Windows language; choose another under <span class="ui">Settings → Language</span> and it switches at once
-  (English, 繁體中文, 简体中文, 日本語, 한국어).</p></div>
-<div class="note">Requirements: Windows 10 or 11, 64-bit. Blender 4.x or 5.x only for <code>.blend</code>. Settings and every cache live in
-<code>%LOCALAPPDATA%\Polylode</code>.</div>
+  <p>Take <code>Polylode-&lt;version&gt;-windows-x64.zip</code> from
+  <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/releases/latest">the latest release</a>.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">Unzip and run <code>Polylode.exe</code></strong>
+  <p>Any folder will do. Nothing is installed, and the tools it uses are in the folder.</p></div>
+<div class="note">You need 64-bit Windows 10 or 11. Blender 4.x or 5.x is needed only for <code>.blend</code> files.
+The window follows your Windows language; change it under <span class="ui">Settings → Language</span>.</div>
 
-<h2 id="settings">2. Settings</h2>
-<p>Open the <span class="ui">Settings</span> page. Settings are saved as you type them; there is no Save button.</p>
-<figure><img src="images/settings.png" alt="The settings page"><figcaption>Settings: install folders, tools, output and language</figcaption></figure>
-<div class="step"><span class="n">1</span><strong class="title">Output folder</strong>
-  <p>Where exports go, one folder per model: <code>&lt;output&gt;\&lt;game&gt;\&lt;model id&gt;\</code>.</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Export formats</strong>
-  <p>Tick any of <code>.glb</code>, FBX and <code>.blend</code>. Polylode writes <code>.glb</code> and FBX itself; neither needs Blender.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Blender executable (optional)</strong>
-  <p>Needed only for <code>.blend</code>: point it at <code>blender.exe</code>. With it set, every <code>.glb</code> and FBX is also read back in
-  Blender as a check.</p></div>
-<div class="step"><span class="n">4</span><strong class="title">Install folders and tools</strong>
-  <p>Both may stay empty. The first scan asks for the install and offers the copies it finds in your Steam libraries; the game's folder, the one
-  above it or one inside its data all work, and a ✓ marks a path that is there. Empty tool fields use what the program carries.</p></div>
+<h2 id="settings">2. Set up your games</h2>
+<p>Open <span class="ui">Settings</span>. Every change is saved at once.</p>
+<figure><img src="../Description/Images/settings.png" alt="The settings page"><figcaption>Each path says whether it was found</figcaption></figure>
+<div class="step"><span class="n">1</span><strong class="title">Choose the output folder</strong>
+  <p>Exported models go to <code>&lt;output folder&gt;\&lt;game&gt;\&lt;model id&gt;\</code>.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">Tick the export formats</strong>
+  <p>If you are not sure, keep <code>.glb</code>. <a href="#open">Use the files</a> compares them.</p></div>
+<div class="step"><span class="n">3</span><strong class="title">Press <span class="ui">Find games in Steam</span></strong>
+  <p>It fills in the games it finds and leaves the paths you set alone. For a game from another launcher, press
+  <span class="ui">Browse…</span>. The game's folder, the one above it and the one inside it all work.</p></div>
+<div class="note">You can skip this page. A scan asks for whatever it needs, and an empty tool field uses the tool that comes
+with Polylode.</div>
 
-<h2 id="games">3. Getting each game ready</h2>
+<h2 id="games">3. AES keys (Wuthering Waves and Silver Palace)</h2>
+<p>These two games encrypt their archives. Polylode needs the keys for your version of the game, and it does not come with
+them. A keys file is a JSON file with <code>mainKey</code> and <code>dynamicKeys</code>.</p>
+<div class="step"><span class="n">1</span><strong class="title">If you have a keys file</strong>
+  <p>Put it in Downloads, Documents or Desktop, beside the program, in <code>%LOCALAPPDATA%\Polylode</code>, or in the
+  install folder. Polylode finds it by itself. For Silver Palace the file name must contain <code>silver</code>.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">If Polylode finds none, it asks</strong>
+  <p>Choose the file, or paste the key: <code>0x</code> and 64 hexadecimal digits, or the whole JSON. It is remembered.</p></div>
+<div class="step"><span class="n">3</span><strong class="title">Wuthering Waves only: let Polylode look for them</strong>
+  <p><span class="ui">Discover AES keys</span> searches your own game files; not every game version works.
+  <span class="ui">Download public AES keys…</span> fetches them from a third-party project after you agree. Both check the
+  keys against your install before saving them.</p></div>
+<div class="note">Silver Palace may also need a <code>.usmap</code> mappings file for some versions. You set it in
+<span class="ui">Settings</span>; it is optional.</div>
+
+<h2 id="scan">4. Scan</h2>
+<p>Open a game's page and press <span class="ui">Scan install</span>.</p>
+<figure><img src="../Description/Images/scan.png" alt="Scanning an install"><figcaption>The bar shows the current step and how far it is</figcaption></figure>
 <table>
-  <tr><th>Game</th><th>What you need</th><th>The first scan</th></tr>
-  <tr><td>Arknights: Endfield</td><td>The install folder</td><td>Builds its asset maps from the install: tens of minutes, in batches. Closing the program part way loses nothing; the next scan carries on.</td></tr>
-  <tr><td>Girls' Frontline 2: Exilium</td><td>The install folder</td><td>Indexes the bundles (minutes) and checks which roots are character models.</td></tr>
-  <tr><td>Wuthering Waves</td><td>The install folder and your own <b>AES keys file</b></td><td>Reads its character tables out of the archives.</td></tr>
-  <tr><td>Silver Palace</td><td>The install folder, your own <b>AES keys file</b> (and optional <code>.usmap</code> mappings file)</td><td>Mounts the encrypted Unreal Engine 5.4 archives with CUE4Parse and verifies each character's skeletal mesh parts (body, head, hair, accessories).</td></tr>
+  <tr><th>Game</th><th>The first scan</th></tr>
+  <tr><td>Arknights: Endfield</td><td>Builds an index of the install in batches: tens of minutes. If you stop, the next scan carries on from there.</td></tr>
+  <tr><td>Girls' Frontline 2: Exilium</td><td>Indexes the game's bundles: a few minutes.</td></tr>
+  <tr><td>Wuthering Waves</td><td>Reads the character tables out of the archives.</td></tr>
+  <tr><td>Silver Palace</td><td>Opens the encrypted archives and checks each character's parts.</td></tr>
 </table>
-<h3>Wuthering Waves and Silver Palace AES keys</h3>
-<p>Both games' archives are encrypted and need the keys for your client version, which the program cannot carry. A keys file is a JSON with
-<code>mainKey</code> and <code>dynamicKeys</code>. Silver Palace also accepts an optional <code>.usmap</code> mappings file for unversioned properties.</p>
-<div class="step"><span class="n">1</span><strong class="title">Put it where the program looks</strong>
-  <p>Before the first scan, preview or export it looks for a keys file you already have: beside the program, in its data folder, in the install folder
-  and the one above it, in Downloads, Documents and Desktop (matching filenames containing <code>silver</code> for Silver Palace).</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Otherwise a dialog explains it</strong>
-  <p>Choose your keys file, or paste the key (<code>0x</code> and 64 hexadecimal digits, or JSON) and it is saved as a keys file. Either way it is remembered.</p></div>
+<ul>
+  <li>Later scans are quick until the game updates. Scan again after an update.</li>
+  <li>The list is kept and shown at the next start, with the date it was made.</li>
+  <li><span class="ui">Stop scan</span> ends a scan part way. The earlier list stays until a new scan is done.</li>
+</ul>
 
-<h2 id="scan">4. Scanning an install</h2>
-<div class="step"><span class="n">1</span><strong class="title">Open the game's page and press <span class="ui">Scan install</span></strong>
-  <p>The bar under the status line names the step and counts it where it can.</p></div>
-<figure><img src="images/scan.png" alt="Scanning an install"><figcaption>Scanning: each step that can be counted has its bar</figcaption></figure>
-<div class="step"><span class="n">2</span><strong class="title">Later scans reuse it</strong>
-  <p>Until the game updates, later scans are quick. Scan again after an update; a GF2 preview or export says so when the install changed since its scan.</p></div>
-
-<h2 id="preview">5. Searching and previewing</h2>
+<h2 id="preview">5. Preview</h2>
+<figure><img src="../Description/Images/preview.png" alt="The model list and a preview"><figcaption>The list on the left, the model on the right</figcaption></figure>
 <div class="step"><span class="n">1</span><strong class="title">Find the model</strong>
-  <p>Type a character, outfit or id in the search box (<span class="ui">Search characters, outfits or ids…</span>).</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Select a row and press <span class="ui">Preview</span> (or double-click it)</strong>
-  <p>The first preview of a model converts it (seconds to a minute, with its own bar); after that, selecting the row shows it from the cache at once.
-  Each model is framed whole and centred when it loads.</p></div>
+  <p>Type a character, outfit or id in the search box.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">Select its row and press <span class="ui">Preview</span></strong>
+  <p>You can also double-click it or press <kbd>Enter</kbd>. The first preview converts the model, which takes seconds to a
+  few minutes. After that, selecting the row shows it at once.</p></div>
 <div class="step"><span class="n">3</span><strong class="title">Look around</strong>
   <p><kbd>Left-drag</kbd> turns, <kbd>right-drag</kbd> pans, the <kbd>wheel</kbd> zooms.</p></div>
-<div class="step"><span class="n">4</span><strong class="title">Save GLB or press <span class="ui">Convert again</span></strong>
-  <p>A preview stays as it was first made. <span class="ui">Save GLB</span> copies the cached original <code>.glb</code> directly to a chosen file. <span class="ui">Convert again</span> makes it anew after Polylode or the game is updated; the new one
-  replaces the cached one only once it is done.</p></div>
-<figure><img src="images/preview.png" alt="The model list and a preview"><figcaption>The model list and its preview, framed to the model</figcaption></figure>
-
-<h2 id="export">6. Ticking and exporting</h2>
-<div class="step"><span class="n">1</span><strong class="title">Tick the models</strong>
-  <p><span class="ui">Select all</span> and <span class="ui">Select none</span> act on the rows the search shows.</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Press <span class="ui">Export ticked models</span></strong>
-  <p>The queue at the bottom runs them one at a time: ⏳ waiting, ▶ running, ✓ written, ✗ failed (the log beside it says why). The bar under the queue
-  counts models; the one below it shows the step of the model being written. Closing the window while an export runs asks first.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Collect the files</strong>
-  <p>They are in <code>&lt;output&gt;\&lt;game&gt;\&lt;model id&gt;\</code>, textures embedded; the <code>.json</code> beside them keeps the bone paths and
-  each material's native values. For Silver Palace, formal exports also include the <code>.shaders</code> folder and referenced textures (<code>texture_maps.json</code>) by default, plus standard glTF MRA/normal maps in new <code>.glb</code> files.</p></div>
-
-<h2 id="open">7. Opening the exported files</h2>
+<p>Under the view:</p>
 <table>
-  <tr><th>Format</th><th>For</th><th>What it holds</th></tr>
-  <tr><td><code>.glb</code></td><td>Any 3D program or web viewer</td><td>Only the parts shown, so it looks like the preview everywhere.</td></tr>
-  <tr><td>FBX</td><td>Blender, Unity, Maya…</td><td>Also the hidden parts (lower detail levels, the other versions of swappable parts), opened hidden; show them when you need them.</td></tr>
-  <tr><td><code>.blend</code></td><td>Blender</td><td>The hidden parts as in the FBX, and material layers kept as real layers.</td></tr>
+  <tr><th>Control</th><th>What it does</th></tr>
+  <tr><td><span class="ui">Poses</span></td><td>Switches between the character's display poses. Shown only when it has some.</td></tr>
+  <tr><td><span class="ui">Expressions</span></td><td>Holds an expression over the pose. Shown only when it has some.</td></tr>
+  <tr><td><span class="ui">Shading</span></td><td>Studio light, or an approximation of the game's own look.</td></tr>
+  <tr><td><span class="ui">Save GLB as…</span></td><td>Saves the previewed file as it is, without the preview's light or the current pose.</td></tr>
+  <tr><td><span class="ui">Convert again</span></td><td>Makes the preview anew. Use it after Polylode or the game is updated. The old preview stays until the new one is done.</td></tr>
 </table>
-<div class="note">Materials are written as the games draw them: cut-outs, transparency, eye-shadow and eye-highlight layers, effect materials (such as an
-Endfield character's wings) and emission maps. An effect's light is written as emission, so it shows even in a scene with no lights.</div>
 
-<h2 id="viewer">8. The model viewer</h2>
-<figure><img src="images/viewer.png" alt="The model viewer"><figcaption>The model viewer and what the file holds</figcaption></figure>
-<div class="step"><span class="n">1</span><strong class="title">Open a model</strong>
-  <p>The list holds the models in your output folder, newest first. Or press <span class="ui">Open file…</span>, drop a file on the window, or start
-  <code>Polylode.exe &lt;file&gt;</code> (so it can be your "Open with" program). It opens <code>.glb</code>, <code>.gltf</code>, <code>.fbx</code> and <code>.obj</code>.</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Look at it</strong>
-  <p><span class="ui">Front</span>, <span class="ui">Back</span>, <span class="ui">Left</span>, <span class="ui">Right</span> and <span class="ui">Top</span> turn it;
-  <span class="ui">Wireframe</span>, the background button and <span class="ui">Light</span> change how it is drawn. The panel on the right lists what a glTF holds
-  (meshes, vertices, bones, shape keys, each material's blending) and marks a file written by older rules, to be exported again.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Delete</strong>
-  <p><span class="ui">Delete…</span> moves the model, its sibling files and its texture folder to the recycle bin.</p></div>
-<div class="step"><span class="n">4</span><strong class="title">Share</strong>
-  <p><span class="ui">Share on GitHub Pages…</span> puts the <code>.glb</code> shown on your own web page, for Discord: see
-  <a href="#share">Sharing on Discord</a>.</p></div>
+<h2 id="export">6. Export</h2>
+<div class="step"><span class="n">1</span><strong class="title">Tick the models</strong>
+  <p><kbd>Space</kbd> ticks the selected rows. <span class="ui">Select all</span> ticks what the search shows, and
+  <span class="ui">Ticked only</span> lists what you have chosen.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">Press <span class="ui">Export ticked models</span></strong>
+  <p>The line beside the button shows the formats and the folder; <span class="ui">Change…</span> opens those
+  settings.</p></div>
+<div class="step"><span class="n">3</span><strong class="title">Follow the queue</strong>
+  <p>It opens at the bottom of the window with the log beside it. <span class="ui">Queue and log</span> shows or hides
+  both.</p></div>
+<figure><img src="../Description/Images/export.png" alt="Models being exported"><figcaption>The queue on the left, the log on the right</figcaption></figure>
+<table>
+  <tr><th>Mark</th><th>Meaning</th><th>What you can do</th></tr>
+  <tr><td>⏳ ▶</td><td>Waiting, running</td><td>Right-click to stop that one, or <span class="ui">Stop all</span></td></tr>
+  <tr><td>✓</td><td>Written</td><td>Double-click to open it in the viewer; right-click to open its folder</td></tr>
+  <tr><td>✗</td><td>Failed; the log says why</td><td>Right-click to copy the error, or <span class="ui">Retry failed</span></td></tr>
+  <tr><td>⊘</td><td>Stopped by you</td><td><span class="ui">Retry failed</span> queues it again</td></tr>
+</table>
+<p>One failed model does not stop the others. Closing the window while something runs asks first.</p>
 
-<h2 id="share">9. Sharing on Discord (through GitHub Pages)</h2>
-<p>Discord cannot show a 3D model: a <code>.glb</code> posted there is only a download. Polylode shares a model as a page of its own on a
-GitHub Pages site in your own GitHub account. The page turns the model in any browser, and its link shows in Discord as a card with the
-model's picture. No clone is made; only a file over 12 MB needs Git installed, to push it (GitHub's upload API refuses larger
-requests).</p>
-<div class="step"><span class="n">1</span><strong class="title">Open a <code>.glb</code> and press <span class="ui">Share on GitHub Pages…</span></strong>
-  <p>In the model viewer. It names the address the model will be public at and asks before going on.</p></div>
-<div class="step"><span class="n">2</span><strong class="title">Sign in to GitHub (the first time)</strong>
-  <p>Your browser opens GitHub's sign-in page and the program shows a short code, already copied: enter it and authorize Polylode. It asks
-  only for <code>public_repo</code> (making and writing public repositories) and keeps the authorization on this computer, encrypted for
-  your Windows user. <span class="ui">Settings → GitHub account → Sign out</span> forgets it; GitHub's Settings → Applications revokes it.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">It uploads</strong>
-  <p>It makes the public repository <code>polylode-models</code> in your account (once), then uploads <code>models/&lt;name&gt;/</code>: the
-  model, a 1200×630 card picture drawn as the preview shows it, and the page; with the site's front page listing every shared model, as one
-  commit. The log shows each step.</p></div>
-<div class="step"><span class="n">4</span><strong class="title">Turn Pages on (once)</strong>
-  <p>If Pages is not on for the repository yet, the message offers <span class="ui">Open Pages settings</span>: choose
-  <span class="ui">Deploy from a branch</span>, <code>main</code>, <code>/ (root)</code> and Save. Turning it on from the program would need
-  access to all your private repositories, which it does not ask for.</p></div>
-<div class="step"><span class="n">5</span><strong class="title">Paste the link in Discord</strong>
-  <p>The link is copied: <code>https://&lt;account&gt;.github.io/polylode-models/models/&lt;name&gt;/</code>. Pages takes a minute or two to
-  update. In Discord it shows as a card; opened, the page turns the model with the mouse or a finger.</p></div>
-<div class="note"><b>Poses.</b> An exported <code>.glb</code> carries every pose its character screens play: the poses held
-there come first and the moves between them follow (an Endfield character's <code>ui</code> clips, decoded from the install the
-first time, about half a minute; a Girls' Frontline 2 outfit's clips off the battlefield — barracks, wardrobe, bedroom, ending —,
-named once at the first export, a few minutes; a Wuthering Waves character's <code>CommonAnim/UiAnim</code> clips on its own
-skeleton, decoded with the reader built from this version, an older reader leaves them out). The shared page has a
-<span class="ui">Pose</span> menu to switch between them, and its card shows the first one. <span class="ui">Settings → Poses</span>
-turns this off; previews never include them. Only the keys a pose needs are written (a key is left out where the motion between
-its neighbours is within 0.1 mm and 0.01°), so a model with thirty-odd poses stays well under GitHub's 100 MB a file.</div>
-<div class="note">Already have a Pages site? Set <span class="ui">Settings → GitHub Pages site folder</span> to its local clone: sharing then
-commits there and pushes with Git instead.</div>
-<div class="warn">Everything shared is public, model file included. The models come from games: make sure you may share them. Only
-<code>.glb</code> can be shared, up to 100 MB (GitHub's file limit); sharing a model again replaces its page. The program's own folder is
-refused as a site.</div>
+<h2 id="open">7. Use the files</h2>
+<table>
+  <tr><th>Format</th><th>Choose it for</th><th>What it holds</th></tr>
+  <tr><td><code>.glb</code></td><td>Web viewers and any 3D program</td><td>What the preview shows: textures, skeleton, shape keys, poses and expressions.</td></tr>
+  <tr><td>FBX</td><td>Blender, Unity, Maya</td><td>Also the hidden parts, such as lower detail levels and other versions of a part. Show them when you need them.</td></tr>
+  <tr><td><code>.blend</code></td><td>Blender</td><td>As the FBX, with material layers kept as real layers.</td></tr>
+</table>
+<ul>
+  <li><b>Keep the files beside an FBX.</b> The <code>.islandlife.json</code> file and the <code>textures</code> folder hold
+  what FBX cannot: the bone table, material values and the other textures.</li>
+  <li><b>Character shading.</b> Silver Palace exports also write a <code>.shaders</code> folder and, with Blender set, a
+  <code>.shaded.blend</code>. For the other games you can turn this on in <span class="ui">Settings</span>; it adds minutes to
+  each model.</li>
+  <li><b>Materials</b> follow the rules in each game's own shaders. A material that cannot be drawn is made invisible and
+  named in the log.</li>
+</ul>
 
-<h3 id="activity">Turning a model inside Discord (Discord Activity)</h3>
-<p>A link card in Discord is a picture. A Discord Activity is how you turn the model inside Discord: with a Discord
-application's <b>Application ID</b> under <span class="ui">Settings → Discord Activity</span>, the shared site's front page is
-also that application's Activity. Open it from Discord's Activities menu in a voice or text channel, pick a model, and turn it,
-zoom and switch its poses there.</p>
-<div class="step"><span class="n">1</span><strong class="title">Map the application to your site</strong>
-  <p>In the Discord Developer Portal, your application: <span class="ui">Activities → URL Mappings</span>, root <code>/</code> to
-  <code>&lt;account&gt;.github.io/polylode-models</code> (no <code>https://</code>), and save.</p></div>
+<h2 id="viewer">8. Model viewer</h2>
+<figure><img src="../Description/Images/viewer.png" alt="The model viewer"><figcaption>The files on the left, their contents on the right</figcaption></figure>
+<ul>
+  <li><b>Open a model:</b> pick one from your output folder, press <span class="ui">Open file…</span>, or drop a file
+  anywhere in the window. It opens <code>.glb</code>, <code>.gltf</code>, <code>.fbx</code> and <code>.obj</code>. You can also
+  set <code>Polylode.exe</code> as the "Open with" program for them.</li>
+  <li><b>Look at it:</b> <span class="ui">Front</span>, <span class="ui">Back</span>, <span class="ui">Left</span>,
+  <span class="ui">Right</span> and <span class="ui">Top</span> turn it. <span class="ui">Wireframe</span>, the background
+  button and <span class="ui">Light</span> change how it is drawn.</li>
+  <li><b>Read it:</b> <span class="ui">File contents</span> shows or hides what a glTF holds. A file written by older rules is
+  marked, so you know to export it again.</li>
+  <li><b>Delete:</b> <span class="ui">Delete…</span> moves the selected models and the files beside them to the recycle bin.
+  <kbd>Ctrl</kbd>- or <kbd>Shift</kbd>-click selects several.</li>
+</ul>
+
+<h2 id="share">9. Share on the web and Discord</h2>
+<p>Discord cannot show a 3D model. Polylode publishes each model as a web page in your own GitHub account instead: anyone can
+turn the model in a browser, and in Discord the link shows as a card with its picture.</p>
+<div class="warn">Everything you share is public, the model file included. The models come from games, so make sure you may
+share them.</div>
+<div class="step"><span class="n">1</span><strong class="title">Press <span class="ui">Share on GitHub Pages…</span></strong>
+  <p>Open a <code>.glb</code> in the model viewer, or select several. Polylode names the public addresses and asks before going
+  on.</p></div>
+<div class="step"><span class="n">2</span><strong class="title">Sign in to GitHub (first time only)</strong>
+  <p>Your browser opens and Polylode shows a short code, already copied. Paste it and authorize Polylode. It asks only to
+  write public repositories, and keeps the authorization encrypted on this computer.</p></div>
+<div class="step"><span class="n">3</span><strong class="title">Turn Pages on (first time only)</strong>
+  <p>If Polylode offers <span class="ui">Open Pages settings</span>, open it and choose
+  <span class="ui">Deploy from a branch</span>, <code>main</code>, <code>/ (root)</code>, then Save.</p></div>
+<div class="step"><span class="n">4</span><strong class="title">Paste the link</strong>
+  <p>It is already copied: <code>https://&lt;account&gt;.github.io/polylode-models/models/&lt;name&gt;/</code>. A new page
+  takes a minute or two to appear.</p></div>
+<ul>
+  <li>The models are in the public repository <code>polylode-models</code> in your account. Sharing a model again replaces its
+  page.</li>
+  <li>Only <code>.glb</code> files up to 100 MB can be shared. A file over 12 MB needs Git installed.</li>
+  <li>If you delete a model's folder on GitHub, press <span class="ui">Update the site's list</span>.</li>
+  <li>To forget the sign-in, use <span class="ui">Settings → GitHub account → Sign out</span>. To revoke it, use Applications
+  in GitHub's settings.</li>
+  <li>If you already have a Pages site, set <span class="ui">GitHub Pages site folder</span> to its local clone. Polylode then
+  commits there and pushes with Git.</li>
+</ul>
+
+<h3 id="activity">Turn a model inside Discord (Discord Activity)</h3>
+<p>A Discord Activity lets people turn your shared models without leaving Discord. You need your own Discord application, and
+you set it up once.</p>
+<div class="step"><span class="n">1</span><strong class="title">Connect the application to your site</strong>
+  <p>In the Discord Developer Portal, open <span class="ui">Activities → URL Mappings</span> and map the root <code>/</code> to
+  <code>&lt;account&gt;.github.io/polylode-models</code>, without <code>https://</code>.</p></div>
 <div class="step"><span class="n">2</span><strong class="title">Turn Activities on</strong>
-  <p><span class="ui">Activities → Settings → Enable Activities</span> (it asks for the mapping first); under
-  <span class="ui">Installation</span>, tick User Install and Guild Install.</p></div>
-<div class="step"><span class="n">3</span><strong class="title">Give Polylode the ID and share once more</strong>
-  <p>Its <b>Application ID</b> (General Information) under <span class="ui">Settings → Discord Activity</span>, then share any
-  model again so the front page is written for it.</p></div>
+  <p>Use <span class="ui">Activities → Settings → Enable Activities</span>. Under <span class="ui">Installation</span>, tick
+  User Install and Guild Install.</p></div>
+<div class="step"><span class="n">3</span><strong class="title">Give Polylode the ID</strong>
+  <p>Copy the <b>Application ID</b> into <span class="ui">Settings → Discord Activity</span> and share any model once more.
+  The Activity is then in Discord's Activities menu.</p></div>
 
-<h2 id="trouble">10. Troubleshooting</h2>
+<h2 id="reference">10. Settings and keys</h2>
+<table>
+  <tr><th>Setting</th><th>What it does</th></tr>
+  <tr><td>Poses, Expressions</td><td>Written into the <code>.glb</code>. Turn them off for smaller files.</td></tr>
+  <tr><td>Silver Palace — include character shaders and textures</td><td>On by default. Writes the <code>.shaders</code> folder.</td></tr>
+  <tr><td>Other games — include Blender character shaders</td><td>Off by default. Takes minutes for each model.</td></tr>
+  <tr><td>Exports at once</td><td>1 to 4, two by default. Each one uses its own memory and CPU.</td></tr>
+  <tr><td>Blender executable</td><td>Needed for <code>.blend</code>. When it is set, every exported file is also checked in Blender.</td></tr>
+</table>
+<table>
+  <tr><th>Key</th><th>What it does</th></tr>
+  <tr><td><kbd>Space</kbd></td><td>Tick or untick the selected rows</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>Preview the selected row</td></tr>
+  <tr><td><kbd>F5</kbd></td><td>Scan; in the viewer, refresh the list</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>F</kbd></td><td>Search</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>J</kbd></td><td>Show or hide the queue and the log</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>1</kbd> … <kbd>9</kbd></td><td>Change the page</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>,</kbd></td><td>Open the settings</td></tr>
+</table>
+<p>Settings and caches are in <code>%LOCALAPPDATA%\Polylode</code>.</p>
+
+<h2 id="trouble">11. Troubleshooting</h2>
 <table>
   <tr><th>What you see</th><th>What to do</th></tr>
-  <tr><td>A dialog or file picker opens before a scan, preview or export</td><td>A tool the conversion needs is not set and was not found where the program looks. For Wuthering Waves and Silver Palace it is the AES keys file: choose it or paste the key; it is remembered.</td></tr>
-  <tr><td>"“…” is not set" or "“…” does not exist" in the log</td><td>Fix that path under <span class="ui">Settings</span>.</td></tr>
-  <tr><td>No <code>.blend</code> written</td><td>Set the Blender executable under <span class="ui">Settings</span>.</td></tr>
-  <tr><td>"This file's size could not be measured" in the viewer</td><td>Its extent could not be read (an FBX 7.5 file, for one); the view is at the origin, zoom with the wheel.</td></tr>
-  <tr><td>A preview and an older export look different</td><td>An update may have changed the rules: press <span class="ui">Convert again</span> for the preview and export the model again.</td></tr>
-  <tr><td>"cannot be drawn, made invisible" in the log</td><td>That material could not be written as the game draws it; it is made invisible with its reason, never drawn as a grey surface.</td></tr>
-  <tr><td>"git push failed" when sharing</td><td>Git cannot push to the site's repository: sign in to GitHub in Git (for example with
-  Git Credential Manager) and check that you can push from that folder yourself.</td></tr>
+  <tr><td>A dialog asks for a file before a scan, preview or export</td><td>A required file was not found. For Wuthering Waves and Silver Palace it is the <a href="#games">AES keys file</a>.</td></tr>
+  <tr><td>"“…” is not set" or "“…” does not exist"</td><td>Correct that path in <span class="ui">Settings</span>.</td></tr>
+  <tr><td>No <code>.blend</code> file</td><td>Set the Blender executable in <span class="ui">Settings</span>.</td></tr>
+  <tr><td>A preview and an export look different</td><td>One is older. Press <span class="ui">Convert again</span> and export the model again.</td></tr>
+  <tr><td>"This model needs data from a damaged game file"</td><td>One of the game's own files is not what its index says. Repair it with Steam's "Verify integrity of game files" or the official launcher, then press <span class="ui">Scan again</span>.</td></tr>
+  <tr><td>"cannot be drawn, made invisible" in the log</td><td>That material could not be written as the game draws it. The rest of the model is fine.</td></tr>
+  <tr><td>"This file's size could not be measured"</td><td>Nothing with a size was found in the file. It is shown at the origin; zoom with the wheel.</td></tr>
+  <tr><td>A shared link shows no card or page</td><td>Wait a minute or two. If it stays away, check that Pages is on and the repository is public.</td></tr>
+  <tr><td>"git push failed"</td><td>Sign in to GitHub in Git, for example with Git Credential Manager, and check that you can push yourself.</td></tr>
   <tr><td>"The site folder's origin is not a GitHub repository"</td><td>The site folder must be a clone of a GitHub repository.</td></tr>
-  <tr><td>A shared link shows no card, or the page is not found</td><td>Pages is not turned on for the repository, the repository is
-  private on a free plan, or Pages has not updated yet: wait a minute or two.</td></tr>
-  <tr><td>Anything else</td><td>The log at the bottom keeps every line the scan or export printed.</td></tr>
+  <tr><td>Anything else</td><td>Open <span class="ui">Queue and log</span>. It keeps every line the job printed, and <span class="ui">Copy log</span> copies them for a <a href="https://github.com/Jeffrey-Tool-Projects/Polylode/issues">report</a>.</td></tr>
 </table>
 
 <footer>Polylode — <a href="https://github.com/Jeffrey-Tool-Projects/Polylode">github.com/Jeffrey-Tool-Projects/Polylode</a></footer>
