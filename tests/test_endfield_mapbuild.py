@@ -152,3 +152,27 @@ def test_a_chunk_that_is_not_what_the_index_says_is_left_out_whole_and_listed(in
     assert len(cabs) == 5
     with pytest.raises(LookupError):
         cabs.entry("CAB-a-0")
+
+
+def test_a_pointer_into_a_damaged_game_file_is_said_with_the_file_and_what_helps(tmp_path, monkeypatch):
+    from polylode.endfield import pipeline as PL
+    from polylode.endfield.cabmap import MissingCab
+    from polylode.extractor import endfield_source as E, i18n
+    from polylode.extractor.sources import ExtractorError
+    monkeypatch.setattr(PL, "stage_root", lambda: tmp_path)
+
+    @E.damage_explained()
+    def export():
+        raise MissingCab("CAB map has no entry for CAB-1")
+    with pytest.raises(MissingCab):                              # nothing is damaged: the maps' own fault
+        export()
+    (tmp_path / "meta").mkdir()
+    (tmp_path / "meta" / "build.json").write_text(
+        json.dumps({"chunks_left_out": {"D:/game/VFS/7064/1D9E.chk": {"reason": "MD5", "slots": 3}}}), encoding="utf-8")
+    with pytest.raises(ExtractorError, match=r"1D9E\.chk") as said:
+        export()
+    i18n.set_language("en")
+    try:
+        assert "damaged game file (1D9E.chk)" in i18n.tr(str(said.value))
+    finally:
+        i18n.set_language("zh-TW")

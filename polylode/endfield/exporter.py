@@ -11,6 +11,7 @@ the serialized file and path id it came from — which is what lets
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -25,6 +26,15 @@ GAME = "ArknightsEndfield"
 
 class ExportError(RuntimeError):
     """The exporter could not be run, failed, or wrote no manifest."""
+
+
+def failure(code: int, output: str) -> str:
+    """What a failed run says: the end of its output, led by the first exception when that is further up (one
+    unreadable object is reported first and followed by a listing of the whole bundle)."""
+    tail = output[-2000:]
+    first = re.search(r"\w*(?:Exception|Error): [^\r\n]*", output)
+    lead = f"{first.group()}\n" if first and first.group() not in tail else ""
+    return f"exporter exit {code}: {lead}{tail}"
 
 
 @dataclass(frozen=True)
@@ -94,8 +104,7 @@ class Exporter:
         done = subprocess.run(cmd, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", check=False)
         if done.returncode != 0:
-            raise ExportError(f"exporter exit {done.returncode}: "
-                              f"{(done.stdout + done.stderr)[-2000:]}")
+            raise ExportError(failure(done.returncode, done.stdout + done.stderr))
         if not manifest_path.is_file():
             raise ExportError(f"exporter wrote no manifest: {manifest_path}")
         return _manifest_rows(manifest_path, out_dir)

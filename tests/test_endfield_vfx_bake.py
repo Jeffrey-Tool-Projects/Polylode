@@ -92,3 +92,64 @@ def test_light_added_without_covering_covers_by_its_brightness_and_premultiplied
     assert np.allclose(rgb[1] * alpha[1], [0.6, 0.3, 0.0]) and not rgb[2].any()   # the light it adds, kept
     rgb, alpha = VB.straight(colour, "straight")
     assert alpha[1] == 0.0 and not rgb[1].any()          # a straight blend at alpha 0 draws nothing, as the game
+
+
+def test_a_shader_the_exporter_cannot_read_leaves_the_others_and_the_model(tmp_path, monkeypatch):
+    from polylode.endfield.exporter import ExportError
+    runs = []
+
+    def run(_pipeline, names, _log):
+        runs.append(list(names))
+        if "bad" in names:
+            raise ExportError("exporter exit 1: [Warning] Falling back for Shader: EndOfStreamException: only 6372 "
+                              "bytes remain.\r\n   at Reader.EnsureCount() in C:\\private\\Reader.cs")
+    monkeypatch.setattr(SC, "_fetch", run)
+    unread = SC.fetch(None, ["good", "bad"])
+    assert runs == [["good", "bad"], ["good"], ["bad"]]
+    assert unread == {"bad": "EndOfStreamException: only 6372 bytes remain."}
+    assert SC.fetch(None, ["good"]) == {}
+
+    monkeypatch.setattr(SC, "load", lambda name: None)
+    path = document(tmp_path, {"M_wing": {"shader": "bad", "maps": {}, "keywords": []}})
+    refused = VB.complete(path, lambda names: unread, log=lambda *_: None)
+    record = json.loads(path.read_text(encoding="utf-8"))["materials"]["M_wing"]
+    assert record["native_surface_unmapped"] and "讀不了 shader bad" in record["unmapped_reason"]
+    assert len(refused) == 1
+
+
+def test_a_failed_exporter_run_names_its_first_exception_and_the_reason_shown_has_no_local_path():
+    from polylode.endfield.exporter import failure
+    output = "EndOfStreamException: ReadUInt32Array is 9\n" + "Shader x, SourceOriginalPath=D:\\Game\\VFS\\81B4\n" * 100
+    assert SC._short(failure(1, output)) == "EndOfStreamException: ReadUInt32Array is 9"
+    assert failure(1, "short: IOException: gone") == "exporter exit 1: short: IOException: gone"
+    assert "Game" not in SC._short("exporter exit 1: 4, SourceOriginalPath=D:\\Game\\VFS\\81B4")
+
+
+def test_shader_code_is_read_from_the_object_and_from_the_streamed_segments_alike():
+    import base64
+    import struct
+    from compression import zstd
+    import lz4.block
+    import pytest
+    programs = [b"first program", b"a parameter block", b"in the second segment"]
+    text = lambda data: base64.b64encode(data).decode()
+    # until 2026-11: LZ4 in the object, the table at the head of the first segment
+    head = 4 + 12 * 3
+    table = struct.pack("<I9I", 3, head, len(programs[0]), 0, head + len(programs[0]), len(programs[1]), 0,
+                        0, len(programs[2]), 1)
+    segments = [table + programs[0] + programs[1], programs[2]]
+    packed = [lz4.block.compress(s, store_size=False) for s in segments]
+    sub = {"m_CompressedBlob": text(b"".join(packed)), "m_Offsets": [[0, len(packed[0])]],
+           "m_CompressedLengths": [[len(p) for p in packed]], "m_DecompressedLengths": [[len(s) for s in segments]]}
+    assert SC.blob_entries({"platforms": ["D3D11"], "subShaderBlobs": [sub]}) == programs
+    # since: Zstandard frames in the bundle's .resS, one table a platform in the object
+    table = struct.pack("<I9I", 3, 0, len(programs[0]), 0, len(programs[0]), len(programs[1]), 0, 0, len(programs[2]), 1)
+    segments = [programs[0] + programs[1], programs[2]]
+    packed = [zstd.compress(s) for s in segments]
+    sub = {"m_CompressedBlob": text(b"HGSCLRU\x01"), "m_Offsets": [[], [0, len(packed[0])]],
+           "m_CompressedLengths": [[], [len(p) for p in packed]], "m_DecompressedLengths": [[], [len(s) for s in segments]],
+           "m_EntryTables": [text(b""), text(table)], "m_StreamedBlob": text(b"".join(packed))}
+    doc = {"platforms": ["Vulkan", "D3D11"], "subShaderBlobs": [sub]}
+    assert SC.blob_entries(doc) == programs
+    with pytest.raises(SC.ShaderCodeError):                              # a read without the .resS
+        SC.blob_entries(dict(doc, subShaderBlobs=[dict(sub, m_StreamedBlob=None)]))

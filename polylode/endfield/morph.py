@@ -14,7 +14,10 @@ What was read off the data (§7.570):
   flag, a bone count — and that many 44-byte bone entries (bone-name hash,
   bone id, position, rotation, scale), the same record the base pose uses.
   Every entry's hash is one of the config's own bones;
-* a control that drives a material value instead has, after the same header,
+* since the game's update of 2026-11 a list of blend shapes follows the bone
+  entries: a count, and that many 12-byte records (shape id, name hash, the
+  weight at full control).  It is empty on nearly every control;
+* a control that drives a material value instead has, after the same header (and list),
   which component of the value it sets and the reference id of one of the
   config's shader parameters;
 * positions are the engine's local positions.  **Rotations are Euler angles in
@@ -53,6 +56,10 @@ KINDS = {FACE: "face", EAR: "ear"}
 _HEAD = struct.Struct("<5i")          # index, two hashes, group, bone count
 _ENTRY = struct.Struct("<2i9f")       # bone-name hash, bone id, position, rotation, scale
 _DRIVEN = struct.Struct("<iq")        # after the header: component, parameter reference
+_SHAPE = struct.Struct("<iif")        # blend shape id, name hash, weight at full control
+#: Raised when this module reads a config's records otherwise: a store made by an earlier reading is made again.
+LAYOUT = 2
+MADE = "made.json"
 _MAPPING = "SkeletalMorphMappingData"
 _PARAM_MAPPING = "SkeletalMorphShaderPropMappingData"
 #: The lists a pose document keeps its weights in.
@@ -76,6 +83,32 @@ class Unread(MorphError):
 # -- import side ---------------------------------------------------------------
 def _xyz(d: dict) -> list:
     return [float(d["x"]), float(d["y"]), float(d["z"])]
+
+
+def _split_shapes(blob: bytes, index: int, tail: int, names: list) -> tuple[bytes, list]:
+    """A control's bytes without its blend shape list, and that list; *tail* bytes follow the list.
+
+    A record of the earlier layout has none and ends right after its bone entries and *tail*.
+    """
+    if len(blob) < _HEAD.size:
+        raise MorphError(f"control {index}: {len(blob)} bytes, shorter than its header")
+    bones = _HEAD.unpack_from(blob)[-1]
+    start = _HEAD.size + bones * _ENTRY.size
+    if bones < 0 or len(blob) < start + tail:
+        raise MorphError(f"control {index}: {len(blob)} bytes for {bones} bone entries")
+    if len(blob) == start + tail:
+        return blob, []
+    held = len(blob) - start - tail - 4
+    count = struct.unpack_from("<i", blob, start)[0] if held >= 0 else -1
+    if count < 0 or held != count * _SHAPE.size:
+        raise MorphError(f"control {index}: {len(blob)} bytes for {bones} bone entries and {count} blend shapes")
+    shapes = []
+    for k in range(count):
+        ident, name_hash, weight = _SHAPE.unpack_from(blob, start + 4 + k * _SHAPE.size)
+        if ident < 0 or names and ident >= len(names):
+            raise MorphError(f"control {index}: unknown blend shape {ident}")
+        shapes.append({"blendShapeID": ident, "blendShapeNameHash": name_hash, "maxWeight": weight})
+    return blob[:start] + blob[len(blob) - tail:] if tail else blob[:start], shapes
 
 
 def _record(blob: bytes, index: int) -> tuple[int, list]:
@@ -114,7 +147,7 @@ def config(doc: dict, raw: bytes) -> dict:
     """An exported morph config and its raw bytes as a plain table.
 
     ``{"kind", "bones": [name…], "base": [[px, py, pz, rx, ry, rz, sx, sy, sz]…],
-    "controls": {name: {"group", "bones": [[bone index, 9 differences]…]}},
+    "controls": {name: {"group", "bones": [[bone index, 9 differences]…]}},   (and "blendShapes" when it moves some)
     "params": {control name: [material property, component]}}``.
 
     Raises :class:`MorphError` when a record is not the layout described in
@@ -139,7 +172,13 @@ def config(doc: dict, raw: bytes) -> dict:
             raise MorphError(f"control {name}: its record is not in the document")
         blob = raw[int(ref["dataOffset"]):int(ref["dataOffset"]) + int(ref["dataLength"])]
         kind = ref["type"]["class"]
+        shapes = []
+        if kind in (_MAPPING, _PARAM_MAPPING):
+            blob, shapes = _split_shapes(blob, index, _DRIVEN.size if kind == _PARAM_MAPPING else 0,
+                                         data.get("blendShapeNames") or [])
         if kind == _PARAM_MAPPING:
+            if shapes:
+                raise MorphError(f"control {name}: a material control that also moves blend shapes")
             driven[str(name)] = _driven(blob, index, str(name), refs, params)
             continue
         if kind != _MAPPING:
@@ -150,8 +189,9 @@ def config(doc: dict, raw: bytes) -> dict:
             if bone_hash not in by_hash:
                 raise MorphError(f"control {name}: moves a bone the config does not list")
             bones.append([by_hash[bone_hash], values])
-        controls[str(name)] = {"group": group, "bones": bones}
+        controls[str(name)] = {"group": group, "bones": bones, **({"blendShapes": shapes} if shapes else {})}
     return {"kind": int(doc["dataType"]), "bones": names,
+            **({"blendShapeNames": data["blendShapeNames"]} if data.get("blendShapeNames") else {}),
             "base": [_xyz(e["position"]) + _xyz(e["rotation"]) + _xyz(e["scale"]) for e in base],
             "controls": controls, "params": driven}
 
@@ -192,6 +232,16 @@ def write_poses(emotions: dict, poses: dict) -> None:
     """Store the shared tables: emotions and (mouth and other) poses, by asset name."""
     folder().mkdir(parents=True, exist_ok=True)
     write_json_atomic(folder() / POSES, {"emotions": emotions, "poses": poses}, indent=1)
+
+
+def made() -> dict | None:
+    """What the stored tables were read from (:func:`mark`), or None when they never were to the end."""
+    return _read(folder() / MADE, None)
+
+
+def mark(stamp: dict) -> None:
+    folder().mkdir(parents=True, exist_ok=True)
+    write_json_atomic(folder() / MADE, stamp)
 
 
 def for_model(model: str) -> list[dict]:

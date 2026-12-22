@@ -302,12 +302,16 @@ def _string(stream, value: str) -> None:
 
 def write_cabmap(path: Path, root: Path, entries: dict) -> None:
     """A CAB map (``cabmap.read_cabmap``'s layout): the layer's root, then each entry by name."""
+    base, places = Path(root).resolve(), {}
     with Path(path).open("wb") as stream:
         _string(stream, str(root))
         stream.write(struct.pack("<i", len(entries)))
         for _name, entry in sorted(entries.items()):
             _string(stream, entry.name)
-            _string(stream, str(Path(entry.source).resolve().relative_to(Path(root).resolve())))
+            source = str(entry.source)
+            if source not in places:                # one look at the disk for each chunk, not for each of its files
+                places[source] = str(Path(source).resolve().relative_to(base))
+            _string(stream, places[source])
             stream.write(struct.pack("<qi", entry.offset, len(entry.deps)))
             for dep in entry.deps:
                 _string(stream, dep)

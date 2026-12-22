@@ -480,7 +480,8 @@ def _keep(key: str, baked: dict, folder: Path) -> None:
 
 def complete(document_path: Path, shaders, log=print) -> list[str]:
     """Every material of the document at *document_path* the writers would not draw, baked, or marked
-    invisible with why; returns what was not baked.  *shaders(names)* fetches shaders not in the cache."""
+    invisible with why; returns what was not baked.  *shaders(names)* fetches shaders not in the cache and returns
+    ``{name: why}`` for those it could not read: their materials are left out, the model is still written."""
     document_path = Path(document_path)
     document = json.loads(document_path.read_text(encoding="utf-8"))
     arrays = dict(np.load(document_path.parent / document["arrays"]))
@@ -498,12 +499,13 @@ def complete(document_path: Path, shaders, log=print) -> list[str]:
         return []
     wanted = sorted({record.get("shader") for record in pending.values() if record.get("shader")})
     missing = [name for name in wanted if SC.load(name) is None]
-    if missing and shaders is not None:
-        shaders(missing)
+    unread = (shaders(missing) or {}) if missing and shaders is not None else {}
     refused = []
     for name, record in pending.items():
         try:
             doc = SC.load(record.get("shader") or "")
+            if record.get("shader") in unread:
+                raise BakeError(f"讀不了 shader {record['shader']}：{unread[record['shader']]}")
             if doc is None:
                 raise BakeError(f"找不到 shader {record.get('shader')}")
             if _draws_no_colour(doc, record):

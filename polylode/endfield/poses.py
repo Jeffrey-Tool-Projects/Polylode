@@ -135,24 +135,34 @@ def add(document_path: Path, scene: RS.Scene, nodes: dict, extra: dict, fetch=No
             else frames(clip, skeleton, bones, paths)
         document["animations"].append({"name": label, "clip": clip.name, "rate": clip.rate, "frames": clip.frames})
     if expressions:
-        add_expressions(document, arrays, skeleton, bones, extra, fetch, log)
+        add_expressions(document, arrays, skeleton, bones, extra, log)
     np.savez(document_path.parent / document["arrays"], **arrays)
     document_path.write_text(json.dumps(document, ensure_ascii=False, indent=1), encoding="utf-8")
     return len(document["animations"])
 
 
-def add_expressions(document, arrays, skeleton, bones, extra, fetch=None, log=print) -> int:
+def ensure_face(fetch, stamp: dict, log=print) -> None:
+    """Every model's face controls and the shared expressions in the store, read from the installation *stamp* names
+    unless they already were; *fetch* gives the pipeline.  Written for all models at once, so one job at a time."""
+    from . import morph
+    stamp = {"layout": morph.LAYOUT, **stamp}
+    if morph.made() == stamp:
+        return
+    log("讀取所有角色的表情與臉部控制（第一次或遊戲更新後）")
+    result = fetch().convert_morphs()
+    failed = {**result.failed, **result.unread}
+    log(f"臉部控制 {len(result.configs)} 份、共用表情 {result.emotions + result.poses} 個"
+        + (f"；{len(failed)} 份讀不出來" if failed else ""))
+    for name, why in failed.items():
+        log(f"  {name}：{why}")
+    morph.mark(stamp)
+
+
+def add_expressions(document, arrays, skeleton, bones, extra, log=print) -> int:
     """The model's authored face/ear controls and shared expression presets on its own rig."""
     from . import morph
     configs = morph.for_actor(extra)
     emotions, presets = morph.emotions(), morph.poses()
-    if (not configs or not emotions or not presets) and fetch is not None and extra.get("model"):
-        log("讀取角色的表情與臉部控制")
-        result = fetch().convert_morphs()
-        for name, why in {**result.failed, **result.unread}.items():
-            log(f"  {name}：{why}")
-        configs = morph.for_actor(extra)
-        emotions, presets = morph.emotions(), morph.poses()
     if not configs:
         log("此模型沒有可用的臉部控制資料；保留動作本身的臉部骨骼動畫")
         return 0
@@ -191,6 +201,9 @@ def add_expressions(document, arrays, skeleton, bones, extra, fetch=None, log=pr
         document["animations"].append({**metadata, "kind": "expression", "rate": 1.0, "frames": 2})
         written += 1
     log(f"寫入表情與臉部控制 {written} 個")
+    shaped = sum(bool(control.get("blendShapes")) for table in configs for control in table["controls"].values())
+    if shaped:
+        log(f"其中 {shaped} 個控制另外帶動形狀鍵；形狀鍵的權重保留於資料檔，未套用到模型")
     if len(choices) > written:
         log(f"另有 {len(choices) - written} 個材質表情保留於資料檔，未套用到模型")
     return written

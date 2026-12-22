@@ -523,17 +523,17 @@ class Pipeline:
                 continue                                   # not a bone config (lip-sync table)
             try:
                 table = morph.config(doc, staged.path(ref, ".dat").read_bytes())
+                avatar = self.cabs.pointer(ref.cab, doc.get("avatar"))
+                models = []
+                if avatar is not None:
+                    entry = self.cabs.entry(avatar.cab)
+                    models = self.assets.containers_at(entry.source, entry.offset)
             except morph.Unread as exc:
                 result.unread[name] = str(exc)
                 continue
             except (morph.MorphError, LookupError, KeyError, struct.error) as exc:
                 result.failed[name] = str(exc)
                 continue
-            avatar = self.cabs.pointer(ref.cab, doc.get("avatar"))
-            models = []
-            if avatar is not None:
-                entry = self.cabs.entry(avatar.cab)
-                models = self.assets.containers_at(entry.source, entry.offset)
             if len(models) != 1:
                 result.unlinked.append(name)
                 continue
@@ -553,7 +553,9 @@ class Pipeline:
                     tables[kind][name] = morph.pose(doc)
                 except (KeyError, TypeError, ValueError) as exc:
                     result.failed[name] = str(exc)
-        morph.write_poses(tables["emotion"], tables["pose"])
+        # the game's update of 2026-11 ships neither: what an earlier install gave is not replaced by nothing
+        kept = {"emotion": morph.emotions(), "pose": morph.poses()}
+        morph.write_poses(tables["emotion"] or kept["emotion"], tables["pose"] or kept["pose"])
         result.emotions, result.poses = len(tables["emotion"]), len(tables["pose"])
         shutil.rmtree(self.stage, ignore_errors=True)
         return result

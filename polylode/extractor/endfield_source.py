@@ -74,6 +74,29 @@ def ensure_maps(exe: Path, install: Path, log: Log) -> Path:
     return meta
 
 
+def damaged_files() -> list[str]:
+    """The install's files the maps leave out: their content is not what the game's own index says."""
+    import json
+    from ..endfield.pipeline import stage_root
+    build = stage_root() / "meta" / "build.json"
+    left = json.loads(build.read_text(encoding="utf-8")).get("chunks_left_out") if build.is_file() else None
+    return [Path(path).name for path in left or {}]
+
+
+@contextmanager
+def damage_explained():
+    """A pointer the maps cannot follow, said with what is wrong and what helps when the install has damaged files."""
+    from ..endfield.cabmap import MissingCab
+    try:
+        yield
+    except MissingCab:
+        files = damaged_files()
+        if not files:
+            raise
+        raise ExtractorError(f"這個模型用到的資料在損壞的遊戲檔裡（{'、'.join(files)}）。"
+                             "請用 Steam 或官方啟動器驗證遊戲檔案，再重新掃描") from None
+
+
 @contextmanager
 def own_store():
     """Convert into and read from this program's own Endfield store, one folder with no ``Charas`` lookup
@@ -135,8 +158,12 @@ class EndfieldSource:
                 models.append(Model("endfield", job.ident, character_name(job.ident),
                                     "已轉換" if known else "", {"container": job.container}))
         log(f"可玩角色預製物 {len(models)} 個")
+        files = damaged_files()
+        if files:
+            log(f"安裝裡有損壞的遊戲檔，用到它們的模型無法匯出：{'、'.join(files)}")
         return models
 
+    @damage_explained()
     def export(self, model: Model, settings, output: Path, formats: list[str], log: Log) -> list[Path]:
         from ..endfield import pipeline as PL
         from ..endfield import poses as P
@@ -161,6 +188,10 @@ class EndfieldSource:
             if settings.poses:                            # the clips decoded only when the poses are asked for
                 P.ensure(str((store.read_extra("chara", model.ident) or {}).get("model") or ""),
                          lambda: self._pipeline(settings, log), log)
+            if settings.expressions:
+                progress.step("讀取臉部控制")
+                P.ensure_face(lambda: self._pipeline(settings, log),
+                              {"install": vfs_stamp(data_root(require(settings, INSTALL)))}, log)
         with own_store():
             statement = None
             if "fbx" in formats:
@@ -176,17 +207,17 @@ class EndfieldSource:
                                pose_clips=settings.poses, expressions=settings.expressions,
                                export_shaders=settings.export_shaders, parallel=True, statement=statement)
 
-    def _locked_shaders(self, settings, names: list[str], log: Log) -> None:
+    def _locked_shaders(self, settings, names: list[str], log: Log) -> dict[str, str]:
         from .sources import shared_writes
         with shared_writes("endfield", log):
-            self._fetch_shaders(settings, names, log)
+            return self._fetch_shaders(settings, names, log)
 
-    def _fetch_shaders(self, settings, names: list[str], log: Log) -> None:
-        """The shaders *names* taken from the installation into the store's cache (once)."""
+    def _fetch_shaders(self, settings, names: list[str], log: Log) -> dict[str, str]:
+        """The shaders *names* taken from the installation into the store's cache (once); why for the unread."""
         from ..endfield import shader_code
         log(f"從安裝取出 shader：{'、'.join(names)}")
         progress.step("取出 shader")
-        shader_code.fetch(self._pipeline(settings, log), names, log)
+        return shader_code.fetch(self._pipeline(settings, log), names, log)
 
 
 #: the most processes one export's poses are worked out in; fewer on a computer of fewer cores (half of them)

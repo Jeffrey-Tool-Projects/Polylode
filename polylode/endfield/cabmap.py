@@ -27,6 +27,10 @@ class Ref(NamedTuple):
     path_id: int
 
 
+class MissingCab(LookupError):
+    """No map lists the CAB a pointer leads to."""
+
+
 @dataclass(frozen=True)
 class CabEntry:
     """One serialized file: the bundle slot it sits in and its externals."""
@@ -73,13 +77,18 @@ def read_cabmap(path: Path) -> dict[str, CabEntry]:
     root = Path(reader.string())
     count = reader.unpack("<i")
     entries: dict[str, CabEntry] = {}
+    # a chunk holds many files and a file is depended on by many: each path and name is kept once
+    sources: dict[str, Path] = {}
+    names: dict[str, str] = {}
     for _ in range(count):
         name = reader.string()
+        name = names.setdefault(name, name)
         rel = reader.string()
+        if rel not in sources:
+            sources[rel] = root / rel.replace("\\", "/")
         offset = reader.unpack("<q")
-        deps = tuple(reader.string() for _ in range(reader.unpack("<i")))
-        entries[name] = CabEntry(name, root, root / rel.replace("\\", "/"),
-                                 offset, deps)
+        deps = tuple(names.setdefault(dep, dep) for dep in (reader.string() for _ in range(reader.unpack("<i"))))
+        entries[name] = CabEntry(name, root, sources[rel], offset, deps)
     if reader.pos != len(reader.data):
         raise ValueError(f"{path}: {len(reader.data) - reader.pos} bytes left "
                          f"after {count} entries — not a CAB map")
@@ -127,11 +136,11 @@ class CabIndex:
         return Ref(self.external(cab, int(pptr["m_FileID"])), int(pptr["m_PathID"]))
 
     def entry(self, cab: str) -> CabEntry:
-        """The entry for *cab*; ``LookupError`` when no map lists it."""
+        """The entry for *cab*; ``MissingCab`` when no map lists it."""
         try:
             return self._entries[cab]
         except KeyError:
-            raise LookupError(f"CAB map has no entry for {cab}") from None
+            raise MissingCab(f"CAB map has no entry for {cab}") from None
 
     def at(self, source: Path | str, offset: int) -> str | None:
         """The CAB in bundle slot ``(source, offset)``, or ``None``."""

@@ -193,7 +193,7 @@ def test_a_morph_config_on_a_bone_the_rig_lacks_is_recorded_not_raised():
     morph.for_actor, morph.emotions, morph.poses, morph.Face = (lambda extra: {"c": {}}), (lambda: {"e": {}}), \
         (lambda: {"p": {}}), Face
     try:
-        assert poses.add_expressions(document, {}, None, [], {}, None, lines.append) == 0
+        assert poses.add_expressions(document, {}, None, [], {}, lines.append) == 0
     finally:
         morph.for_actor, morph.emotions, morph.poses, morph.Face = original
     assert "x_jnt" in document["expression_failure"] and any("x_jnt" in line for line in lines)

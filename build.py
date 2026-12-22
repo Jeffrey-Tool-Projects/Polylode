@@ -121,9 +121,10 @@ def nuitka_command(jobs: int = 8) -> list[str]:
         # Reached only through lazy imports in game and body-building code the tool never runs (measured:
         # none is in sys.modules after the scans and exports); scipy.stats alone was a 24 MB C file, and eight
         # compilers on files that size overran a 10 GB cap.  A path that did reach one stops with
-        # ModuleNotFoundError rather than doing something else.
+        # ModuleNotFoundError rather than doing something else.  scipy.ndimage was here too, but the baked
+        # coverage (shader_bake._fill) and Wuthering Waves' eyes use it: a packaged export of either stopped.
         *(f"--nofollow-import-to={name}" for name in (
-            "scipy.stats", "scipy.integrate", "scipy.optimize", "scipy.ndimage", "scipy.interpolate",
+            "scipy.stats", "scipy.integrate", "scipy.optimize", "scipy.interpolate",
             "scipy.signal", "polylode.game", "polylode.ui", "polylode.endfield.seams")),
         # UnityPy's generated class table is a 31 MB C file that cl cannot optimise within 9 GB even alone;
         # it ships as its .py and the program loads it from there (blender_files.SOURCE_MODULES).
@@ -167,8 +168,16 @@ def selftest() -> bool:
         return False
     data = json.loads(report.read_text(encoding="utf-8"))
     print(json.dumps(data, ensure_ascii=False, indent=1))
-    return (code == 0 and data.get("ok") is True
-            and data.get("silver_palace_keys") is (ROOT / SILVER_KEYS).is_file())
+    wanted, held = (ROOT / SILVER_KEYS).is_file(), data.get("silver_palace_keys")
+    problems = [text for wrong, text in (
+        (code != 0, f"the program ended with exit code {code}"),
+        (data.get("ok") is not True, "its report is not ok (above)"),
+        (held is not wanted, f"{SILVER_KEYS} is {'' if wanted else 'not '}beside build.py, "
+                             f"but the program {'found' if held else 'did not find'} one"),
+    ) if wrong]
+    for problem in problems:
+        print(f"selftest failed: {problem}")
+    return not problems
 
 
 #: The AnimeStudio build the Endfield source runs (MIT; its licence is in the research kit's source tree).

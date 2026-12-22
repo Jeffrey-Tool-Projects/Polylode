@@ -1,0 +1,37 @@
+diff --git a/AnimeStudio/Classes/Shader.cs b/AnimeStudio/Classes/Shader.cs
+index 075ed9c..8778bf0 100644
+--- a/AnimeStudio/Classes/Shader.cs
++++ b/AnimeStudio/Classes/Shader.cs
+@@ -928,6 +928,14 @@ namespace AnimeStudio
+         public uint[][] m_Offsets;
+         public uint[][] m_CompressedLengths;
+         public uint[][] m_DecompressedLengths;
++        // The game's 2026-11 update streams the code: m_CompressedBlob holds only the marker "HGSCLRU\x01", each
++        // platform's entry table (count, then offset/length/segment) stands in the object, uncompressed, and the
++        // compressed segments are in the bundle's .resS.
++        public byte[][] m_EntryTables;
++        public StreamingInfo m_StreamData;
++        private ResourceReader streamedBlob;
++        /// <summary>The streamed segments, read when asked for (an asset map parses every shader).</summary>
++        public byte[] m_StreamedBlob => streamedBlob?.GetData();
+ 
+         public SubShaderBlob(ObjectReader reader)
+         {
+@@ -937,6 +945,17 @@ namespace AnimeStudio
+             m_Offsets = reader.ReadUInt32ArrayArray();
+             m_CompressedLengths = reader.ReadUInt32ArrayArray();
+             m_DecompressedLengths = reader.ReadUInt32ArrayArray();
++            if (m_CompressedBlob.AsSpan().StartsWith("HGSCLRU"u8))
++            {
++                m_EntryTables = new byte[reader.ReadInt32Count(fieldName: "m_EntryTables")][];
++                for (int i = 0; i < m_EntryTables.Length; i++)
++                {
++                    m_EntryTables[i] = reader.ReadUInt8Array();
++                    reader.AlignStream();
++                }
++                m_StreamData = new StreamingInfo(reader);
++                streamedBlob = new ResourceReader(m_StreamData.path, reader.assetsFile, m_StreamData.offset, m_StreamData.size);
++            }
+         }
+     }
+ 

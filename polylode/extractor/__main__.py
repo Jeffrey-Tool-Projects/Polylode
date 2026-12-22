@@ -78,6 +78,8 @@ def selftest(path: str) -> int:
                  # UnityPy's texture codecs, imported only when a texture is read; they load data files of
                  # their own (archspec's CPU tables) that a package must carry (§7.1455)
                  "etcpak", "astc_encoder", "texture2ddecoder", "UnityPy", "polylode.gf2.export", "polylode.gf2.batch",
+                 # imported only when a shader is read (Endfield's code is packed with zstd) or a material is baked
+                 "compression.zstd", "scipy.ndimage",
                  "polylode.endfield.pipeline", "polylode.endfield.fbx_export",
                  "polylode.endfield.hscope", "polylode.endfield.body_scope", "polylode.gf2.convert",
                  "polylode.gf2.bundles", "polylode.gf2.catalog", "polylode.gf2.selection", "polylode.gf2.scene_facts",
@@ -90,7 +92,8 @@ def selftest(path: str) -> int:
                  "polylode.extractor.silver_palace_source", "polylode.silver_palace.extract",
                  "polylode.silver_palace.source_scene", "polylode.extractor.shader_export", "polylode.extractor.blender_shader",
                  "polylode.extractor.character_styles", "polylode.extractor.gltf_runtime", "polylode.extractor.morph_playback",
-                 "polylode.extractor.app"):
+                 "polylode.extractor.theme", "polylode.extractor.widgets", "polylode.extractor.scans",
+                 "polylode.extractor.settings_page", "polylode.extractor.app"):
         try:
             __import__(name)
             report["imports"][name] = "ok"
@@ -105,6 +108,10 @@ def selftest(path: str) -> int:
     # what a shared site serves itself (share.VENDORED): a Discord Activity can load nothing from outside it
     from .share import VENDORED, WEB
     report["web_missing"] = [name for name in VENDORED if not (WEB / name).is_file()]
+    # the ticks and arrows the style sheet draws (theme.UI): without them every tick box looks unticked
+    import re
+    from .theme import STYLE
+    report["ui_missing"] = sorted({name for name in re.findall(r'url\("([^"]+)"\)', STYLE) if not Path(name).is_file()})
     from . import bundled
     from ..core.paths import frozen
     report["silver_palace_keys"] = bundled.silver_palace_keys() is not None
@@ -163,6 +170,7 @@ def selftest(path: str) -> int:
     ok = (all(v == "ok" for v in report["imports"].values()) and isinstance(report["sources"], list)
           and not report["blender_files_missing"] and not report["bundled_missing"] and report["program_exists"]
           and not report["preview_qml_errors"] and report["fmod"] == "ok" and not report["web_missing"]
+          and not report["ui_missing"]
           and report["pose_worker"] == "ok" and report["worker"] == "ok")
     report["ok"] = ok
     Path(path).write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")

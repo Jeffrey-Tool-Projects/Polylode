@@ -77,19 +77,24 @@ def test_endfield_material_only_expressions_are_retained_as_source_data(monkeypa
     assert preset["additive"] is True
 
 
-def test_endfield_existing_config_does_not_hide_missing_expression_tables(monkeypatch):
+def test_endfield_face_controls_are_read_once_for_each_install_and_reading(monkeypatch, tmp_path):
     from types import SimpleNamespace
-    from polylode.endfield import actor, morph, poses
-    skeleton = actor.build_skeleton({"root": ("", np.eye(4))}, "test")
-    table = {"kind": 0, "bones": [], "base": [], "controls": {}, "params": {}}
-    monkeypatch.setattr(morph, "for_actor", lambda extra: [table])
-    monkeypatch.setattr(morph, "emotions", lambda: {})
-    monkeypatch.setattr(morph, "poses", lambda: {})
-    calls = []
-    pipeline = SimpleNamespace(convert_morphs=lambda: calls.append(True) or SimpleNamespace(failed={}, unread={}))
-    poses.add_expressions({"animations": []}, {}, skeleton, ["root"], {"model": "own"},
-                          fetch=lambda: pipeline, log=lambda _: None)
-    assert calls == [True]
+    from polylode.endfield import morph, poses
+    monkeypatch.setattr(morph, "folder", lambda: tmp_path)
+    read, said = [], []
+
+    def convert_morphs():
+        read.append(True)
+        return SimpleNamespace(failed={"odd": "why"}, unread={}, configs={"a": ()}, emotions=0, poses=0)
+    pipeline = lambda: SimpleNamespace(convert_morphs=convert_morphs)
+    poses.ensure_face(pipeline, {"install": ["game", 1]}, said.append)
+    poses.ensure_face(pipeline, {"install": ["game", 1]}, said.append)      # the update shipped no emotions: not again
+    assert len(read) == 1 and any("odd" in line and "why" in line for line in said)
+    poses.ensure_face(pipeline, {"install": ["game", 2]}, said.append)      # the game changed
+    assert len(read) == 2
+    monkeypatch.setattr(morph, "LAYOUT", morph.LAYOUT + 1)                  # the reading changed
+    poses.ensure_face(pipeline, {"install": ["game", 2]}, said.append)
+    assert len(read) == 3
 
 
 def test_a_unity_clips_curves_are_its_streamed_cubics_dense_samples_and_constants_in_binding_order():

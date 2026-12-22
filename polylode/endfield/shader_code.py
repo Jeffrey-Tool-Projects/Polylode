@@ -1,9 +1,11 @@
 """An Endfield shader's compiled code, as the game ships it: a pass's variants, their DXBC and parameter blocks.
 
-The ``Shader`` object the exporter writes as JSON holds, per sub-shader, an LZ4 blob per platform; its D3D11 blob
-is an entry table (``(offset, length, segment)``) over segments, each entry a program (a variant's stages, each a
-DXBC container) or a parameter block (its constant buffers — every variable's byte offset — and the slot each
-buffer, texture and sampler has in the pixel and in the vertex stage).  A pass lists, per variant, its keywords and
+The ``Shader`` object the exporter writes as JSON holds, per sub-shader, compressed segments per platform and an
+entry table (``(offset, length, segment)``) over them, each entry a program (a variant's stages, each a DXBC
+container) or a parameter block (its constant buffers — every variable's byte offset — and the slot each buffer,
+texture and sampler has in the pixel and in the vertex stage).  Until the 2026-11 update the segments were LZ4 in the
+object and the first began with the table; since then the object holds the marker ``HGSCLRU``, the table stands in it
+uncompressed and the segments are Zstandard frames in the bundle's ``.resS`` (``m_StreamedBlob``).  A pass lists, per variant, its keywords and
 the entries of its program and parameter block.  Read here so a material whose shader this program does not draw
 can be run as the game compiled it (``vfx_bake``); the shaders are fetched once from the installation, into a
 cache beside the converted store.
@@ -22,6 +24,9 @@ PLATFORM = "D3D11"
 #: resource kinds in a variant's binding sets
 SAMPLER, TEXTURE, CBUFFER, BUFFER = 0, 2, 6, 7
 UNBOUND = 0xFF
+ZSTD_MAGIC = b"\x28\xb5\x2f\xfd"
+#: what ``m_CompressedBlob`` holds when the segments are in the bundle's ``.resS``
+STREAMED_MARK = b"HGSCLRU"
 
 
 class ShaderCodeError(ValueError):
@@ -56,15 +61,30 @@ class _Reader:
         return text
 
 
-def blob_entries(doc: dict, lod: int = 0) -> list[bytes]:
+def _unpacked(segment: bytes, size: int) -> bytes:
+    if segment.startswith(ZSTD_MAGIC):
+        from compression import zstd
+        data = zstd.decompress(segment)
+        if len(data) != size:
+            raise ShaderCodeError(f"a segment is {len(data)} bytes, not {size}")
+        return data
     import lz4.block
+    return lz4.block.decompress(segment, uncompressed_size=size)
+
+
+def blob_entries(doc: dict, lod: int = 0) -> list[bytes]:
     sub = doc["subShaderBlobs"][lod]
     platform = doc["platforms"].index(PLATFORM)
     packed = base64.b64decode(sub["m_CompressedBlob"])
-    segments = [lz4.block.decompress(packed[off:off + size], uncompressed_size=full)
+    streamed = packed.startswith(STREAMED_MARK)
+    if streamed:
+        packed = base64.b64decode(sub.get("m_StreamedBlob") or "")
+        if not packed:
+            raise ShaderCodeError("the streamed code is missing")
+    segments = [_unpacked(packed[off:off + size], full)
                 for off, size, full in zip(sub["m_Offsets"][platform], sub["m_CompressedLengths"][platform],
                                            sub["m_DecompressedLengths"][platform])]
-    head = segments[0]
+    head = base64.b64decode(sub["m_EntryTables"][platform]) if streamed else segments[0]
     count = struct.unpack_from("<I", head, 0)[0]
     out = []
     for i in range(count):
@@ -172,8 +192,27 @@ def load(name: str) -> dict | None:
     return None
 
 
-def fetch(pipeline, names: list[str], log=print) -> None:
-    """The shaders *names* exported from the installation into the cache."""
+def fetch(pipeline, names: list[str], log=print) -> dict[str, str]:
+    """The shaders *names* exported from the installation into the cache; ``{name: why}`` for those the exporter
+    could not read (its exit covers every shader of one run, so a failed run is tried again a shader at a time)."""
+    from .exporter import ExportError
+    try:
+        _fetch(pipeline, names, log)
+    except ExportError as failure:
+        if len(names) == 1:
+            return {names[0]: _short(str(failure))}
+        return {name: why for one in names for name, why in fetch(pipeline, [one], log).items()}
+    return {}
+
+
+def _short(message: str) -> str:
+    """The exporter's own words for a failure (``EndOfStreamException: …``), without its paths and call stack."""
+    said = re.search(r"\w*(?:Exception|Error): [^\r\n]*", message)
+    line = said.group() if said else message.strip().split("\n")[0]
+    return re.sub(r"[A-Za-z]:[\\/].*", "…", line)[:200]
+
+
+def _fetch(pipeline, names: list[str], log) -> None:
     rows = [row for name in names for row in pipeline.assets.shaders(name)]
     entries = {}
     for _name, source, offset, _path_id in rows:
