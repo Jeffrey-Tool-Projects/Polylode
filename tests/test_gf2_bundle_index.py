@@ -41,9 +41,11 @@ def _install(tmp_path, monkeypatch, count):
 
 
 def test_a_parallel_scan_stopped_part_way_goes_on_from_what_its_workers_had_read(tmp_path, monkeypatch):
+    from polylode.core import parallel as sharing
     from polylode.extractor import gf2_source, jobs
     install, index, read = _install(tmp_path, monkeypatch, 5)
     monkeypatch.setattr(bundles, "PARALLEL_FROM", 2)
+    monkeypatch.setattr(sharing, "worker_count", lambda *_: 3)       # whatever the machine has
 
     def stopped(_kind, tasks, _log):
         for task in tasks[:3]:
