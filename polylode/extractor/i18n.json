@@ -198,7 +198,7 @@
   "ko": "[{0}] 스캔을 시작할 수 없음: {1}"
  },
  "找到 {0} 個可匯出的模型": {
-  "en": "Found {0} models to export",
+  "en": "Models to export: {0}",
   "zh-CN": "找到 {0} 个可导出的模型",
   "ja": "書き出せるモデルが {0} 個見つかりました",
   "ko": "내보낼 수 있는 모델 {0}개를 찾음"
@@ -1469,11 +1469,395 @@
   "ja": "シェーダーを取り出し中",
   "ko": "셰이더 꺼내는 중"
  },
+ "這個模型用到的資料在損壞的遊戲檔裡（{0}）。請用 Steam 或官方啟動器驗證遊戲檔案，再重新掃描": {
+  "en": "This model needs data from a damaged game file ({0}). Verify the game files in Steam or the official launcher, then scan again",
+  "zh-CN": "这个模型用到的资料在损坏的游戏文件里（{0}）。请用 Steam 或官方启动器验证游戏文件，再重新扫描",
+  "ja": "このモデルに必要なデータが壊れたゲームファイル（{0}）にあります。Steam または公式ランチャーでファイルの整合性を確認し、もう一度スキャンしてください",
+  "ko": "이 모델에 필요한 데이터가 손상된 게임 파일({0})에 있습니다. Steam 또는 공식 런처에서 게임 파일을 검사한 뒤 다시 스캔하세요"
+ },
+ "安裝裡有損壞的遊戲檔，用到它們的模型無法匯出：{0}": {
+  "en": "The install has damaged game files; models that use them cannot be exported: {0}",
+  "zh-CN": "安装里有损坏的游戏文件，用到它们的模型无法导出：{0}",
+  "ja": "インストールに壊れたゲームファイルがあり、それを使うモデルは書き出せません：{0}",
+  "ko": "설치 폴더에 손상된 게임 파일이 있어 이를 사용하는 모델은 내보낼 수 없습니다: {0}"
+ },
+ "讀取臉部控制": {
+  "en": "Reading the face controls",
+  "zh-CN": "读取脸部控制",
+  "ja": "顔のコントロールを読み込み中",
+  "ko": "얼굴 컨트롤 읽는 중"
+ },
+ "{0}：{1}，眼睛照原底色圖輸出": {
+  "en": "{0}: {1}; the eyes are written with their own base map",
+  "zh-CN": "{0}：{1}，眼睛按原底色图输出",
+  "ja": "{0}：{1}。目は元のベースカラーのまま書き出します",
+  "ko": "{0}: {1}, 눈은 원래 기본색 텍스처로 출력"
+ },
+ "{0}：虹膜的高光貼片與 matcap 烘進底色圖（{1} 個貼圖像素超過 1 被截斷）": {
+  "en": "{0}: the iris highlight and matcap are baked into the base map ({1} texels above 1 clipped)",
+  "zh-CN": "{0}：虹膜的高光贴片与 matcap 烘进底色图（{1} 个贴图像素超过 1 被截断）",
+  "ja": "{0}：虹彩のハイライトと matcap をベースカラーに焼き込みました（1 を超えた {1} テクセルを切り詰め）",
+  "ko": "{0}: 홍채 하이라이트와 matcap을 기본색 텍스처에 구웠습니다(1을 넘은 텍셀 {1}개 잘림)"
+ },
+ "列出 {0} 的現行資料槽…": {
+  "en": "Listing the current bundle slots of {0}…",
+  "zh-CN": "列出 {0} 的现行数据槽…",
+  "ja": "{0} の現行データスロットを一覧中…",
+  "ko": "{0}의 현재 데이터 슬롯 나열 중…"
+ },
+ "區塊與索引不符，整個不放進對照表：{0}": {
+  "en": "A game file does not match its index and is left out of the map: {0}",
+  "zh-CN": "区块与索引不符，整个不放进对照表：{0}",
+  "ja": "索引と一致しないファイルを対応表から除外しました：{0}",
+  "ko": "색인과 맞지 않는 파일을 대응표에서 제외함: {0}"
+ },
+ "記憶體不足，{0} 的這一批分成兩半重跑": {
+  "en": "Out of memory; this batch of {0} is split in half and run again",
+  "zh-CN": "内存不足，{0} 的这一批分成两半重跑",
+  "ja": "メモリ不足のため、{0} のこのバッチを半分に分けて再実行します",
+  "ko": "메모리가 부족하여 {0}의 이 묶음을 반으로 나눠 다시 실행"
+ },
+ "資產對照表：{0} / {1} 批": {
+  "en": "Asset maps: batch {0} of {1}",
+  "zh-CN": "资产对照表：{0} / {1} 批",
+  "ja": "アセット対応表：{0} / {1} バッチ",
+  "ko": "애셋 대응표: {0} / {1} 묶음"
+ },
+ "讀取所有角色的表情與臉部控制（第一次或遊戲更新後）": {
+  "en": "Reading every character's expressions and face controls (the first time, or after a game update)",
+  "zh-CN": "读取所有角色的表情与脸部控制（第一次或游戏更新后）",
+  "ja": "全キャラクターの表情と顔のコントロールを読み込み中（初回またはゲーム更新後）",
+  "ko": "모든 캐릭터의 표정과 얼굴 컨트롤 읽는 중(처음 또는 게임 업데이트 후)"
+ },
+ "此模型沒有可用的臉部控制資料；保留動作本身的臉部骨骼動畫": {
+  "en": "This model has no usable face controls; the poses keep their own face bone animation",
+  "zh-CN": "此模型没有可用的脸部控制数据；保留动作本身的脸部骨骼动画",
+  "ja": "このモデルには使える顔のコントロールがありません。モーション自体の顔のボーンアニメーションは残します",
+  "ko": "이 모델에는 사용할 수 있는 얼굴 컨트롤이 없습니다. 동작 자체의 얼굴 본 애니메이션은 유지합니다"
+ },
+ "臉部控制無法套用到這個骨架：{0}；不寫表情": {
+  "en": "The face controls do not fit this skeleton: {0}; no expressions are written",
+  "zh-CN": "脸部控制无法套用到这个骨架：{0}；不写表情",
+  "ja": "顔のコントロールをこの骨格に適用できません：{0}。表情は書き出しません",
+  "ko": "얼굴 컨트롤을 이 골격에 적용할 수 없음: {0}. 표정은 쓰지 않음"
+ },
+ "寫入表情與臉部控制 {0} 個": {
+  "en": "Wrote {0} expressions and face controls",
+  "zh-CN": "写入表情与脸部控制 {0} 个",
+  "ja": "表情と顔のコントロールを {0} 個書き込みました",
+  "ko": "표정과 얼굴 컨트롤 {0}개를 썼습니다"
+ },
+ "其中 {0} 個控制另外帶動形狀鍵；形狀鍵的權重保留於資料檔，未套用到模型": {
+  "en": "{0} of these controls also move shape keys; those weights stay in the data file and are not applied to the model",
+  "zh-CN": "其中 {0} 个控制另外带动形状键；形状键的权重保留于数据文件，未套用到模型",
+  "ja": "うち {0} 個のコントロールはシェイプキーも動かします。その重みはデータファイルに残し、モデルには適用していません",
+  "ko": "그중 컨트롤 {0}개는 셰이프 키도 움직입니다. 그 가중치는 데이터 파일에 남기고 모델에는 적용하지 않음"
+ },
+ "另有 {0} 個材質表情保留於資料檔，未套用到模型": {
+  "en": "{0} more material expressions stay in the data file and are not applied to the model",
+  "zh-CN": "另有 {0} 个材质表情保留于数据文件，未套用到模型",
+  "ja": "ほかに {0} 個のマテリアル表情をデータファイルに残し、モデルには適用していません",
+  "ko": "그 밖에 머티리얼 표정 {0}개는 데이터 파일에 남기고 모델에는 적용하지 않음"
+ },
+ "混合方式 (Zero, One) 不改變畫面，不畫顏色": {
+  "en": "blending (Zero, One) changes nothing on the picture; it draws no colour",
+  "zh-CN": "混合方式 (Zero, One) 不改变画面，不画颜色",
+  "ja": "ブレンド (Zero, One) は画面を変えないため色を描きません",
+  "ko": "블렌딩 (Zero, One)은 화면을 바꾸지 않아 색을 그리지 않음"
+ },
+ "沒有部件用這個材質": {
+  "en": "no part uses this material",
+  "zh-CN": "没有部件用这个材质",
+  "ja": "このマテリアルを使うパーツがありません",
+  "ko": "이 머티리얼을 쓰는 파트가 없음"
+ },
+ "{0} 只寫深度，不畫顏色": {
+  "en": "{0} writes only depth and draws no colour",
+  "zh-CN": "{0} 只写深度，不画颜色",
+  "ja": "{0} は深度だけを書き、色を描きません",
+  "ko": "{0}은(는) 깊이만 쓰고 색을 그리지 않음"
+ },
+ "{0}：沒有底色圖，照 shader 宣告的預設貼圖畫成定色": {
+  "en": "{0}: no base map; drawn in one colour from the default texture its shader declares",
+  "zh-CN": "{0}：没有底色图，按 shader 声明的默认贴图画成定色",
+  "ja": "{0}：ベースカラーがないため、シェーダーの既定テクスチャに従い単色で描きます",
+  "ko": "{0}: 기본색 텍스처가 없어 셰이더가 선언한 기본 텍스처로 단색 처리"
+ },
+ "{0}：卡片圖畫不出來，改用只有名稱的卡片（{1}）": {
+  "en": "{0}: its card picture could not be drawn; a card with only the name is used ({1})",
+  "zh-CN": "{0}：卡片图画不出来，改用只有名称的卡片（{1}）",
+  "ja": "{0}：カード画像を描けないため、名前だけのカードを使います（{1}）",
+  "ko": "{0}: 카드 그림을 그릴 수 없어 이름만 있는 카드를 사용({1})"
+ },
+ "「{0}」不是有效的 .usmap 檔：{1}": {
+  "en": "“{0}” is not a valid .usmap file: {1}",
+  "zh-CN": "“{0}”不是有效的 .usmap 文件：{1}",
+  "ja": "「{0}」は有効な .usmap ファイルではありません：{1}",
+  "ko": "‘{0}’은(는) 올바른 .usmap 파일이 아님: {1}"
+ },
+ "「{0}」格式無效：{1}": {
+  "en": "“{0}” is not in a valid format: {1}",
+  "zh-CN": "“{0}”格式无效：{1}",
+  "ja": "「{0}」の形式が正しくありません：{1}",
+  "ko": "‘{0}’의 형식이 올바르지 않음: {1}"
+ },
+ "Silver Palace · 尚有 {0} 個 Hero 封包未解鎖（缺少對應 AES 金鑰）：{1}": {
+  "en": "Silver Palace · {0} hero archives are still locked (their AES key is missing): {1}",
+  "zh-CN": "Silver Palace · 尚有 {0} 个 Hero 封包未解锁（缺少对应 AES 密钥）：{1}",
+  "ja": "Silver Palace · {0} 個の Hero アーカイブが未解除です（対応する AES キーがありません）：{1}",
+  "ko": "Silver Palace · Hero 아카이브 {0}개가 아직 잠겨 있음(해당 AES 키 없음): {1}"
+ },
+ "Silver Palace · {0} 個候選套件無法反序列化（若屬未帶版本屬性，請設定對應版本的 .usmap）：{1} ({2})": {
+  "en": "Silver Palace · {0} candidate packages could not be read (if their properties are unversioned, set the .usmap of that version): {1} ({2})",
+  "zh-CN": "Silver Palace · {0} 个候选包无法反序列化（若属未带版本属性，请设置对应版本的 .usmap）：{1} ({2})",
+  "ja": "Silver Palace · {0} 個の候補パッケージを読み取れません（バージョンなしプロパティの場合は、対応する .usmap を設定してください）：{1} ({2})",
+  "ko": "Silver Palace · 후보 패키지 {0}개를 읽을 수 없음(버전 없는 속성이면 해당 버전의 .usmap을 지정하세요): {1} ({2})"
+ },
+ "Silver Palace · 掃描到可匯出的角色造型 {0} 個（共驗證 {1} 個部件網格）": {
+  "en": "Silver Palace · {0} outfits to export ({1} part meshes checked)",
+  "zh-CN": "Silver Palace · 扫描到可导出的角色造型 {0} 个（共验证 {1} 个部件网格）",
+  "ja": "Silver Palace · 書き出せる衣装 {0} 個（パーツメッシュ {1} 個を確認）",
+  "ko": "Silver Palace · 내보낼 수 있는 의상 {0}개(파트 메시 {1}개 확인)"
+ },
+ "Silver Palace · 掃描到可匯出的角色骨骼網格 {0} 個": {
+  "en": "Silver Palace · {0} character skeletal meshes to export",
+  "zh-CN": "Silver Palace · 扫描到可导出的角色骨骼网格 {0} 个",
+  "ja": "Silver Palace · 書き出せるキャラクターのスケルタルメッシュ {0} 個",
+  "ko": "Silver Palace · 내보낼 수 있는 캐릭터 스켈레탈 메시 {0}개"
+ },
+ "{0} 場景轉換失敗：{1}": {
+  "en": "{0}: the scene could not be converted: {1}",
+  "zh-CN": "{0} 场景转换失败：{1}",
+  "ja": "{0} のシーン変換に失敗しました：{1}",
+  "ko": "{0} 장면 변환 실패: {1}"
+ },
+ "以 Blender 建 .blend 並讀回 {0}…": {
+  "en": "Building the .blend with Blender and reading back {0}…",
+  "zh-CN": "以 Blender 建 .blend 并读回 {0}…",
+  "ja": "Blender で .blend を作り、{0} を読み戻しています…",
+  "ko": "Blender로 .blend를 만들고 {0}을(를) 다시 읽는 중…"
+ },
+ "{0}：保留原始表情控制與未對應的曲線資料": {
+  "en": "{0}: keeps the original expression controls and the curves that match nothing",
+  "zh-CN": "{0}：保留原始表情控制与未对应的曲线数据",
+  "ja": "{0}：元の表情コントロールと対応先のないカーブを残しています",
+  "ko": "{0}: 원래 표정 컨트롤과 대응되지 않은 곡선 데이터를 보관"
+ },
+ "{0}：角色著色節點與貼圖已封裝，Blender 讀回通過": {
+  "en": "{0}: the character shading nodes and textures are packed, and Blender read them back",
+  "zh-CN": "{0}：角色着色节点与贴图已封装，Blender 读回通过",
+  "ja": "{0}：キャラクター用シェーディングノードとテクスチャを格納し、Blender での読み戻しに成功しました",
+  "ko": "{0}: 캐릭터 셰이딩 노드와 텍스처를 담았고 Blender 재확인을 통과"
+ },
+ "{0}：已匯出完整著色器資料；未設定 Blender，尚未建立 .shaded.blend": {
+  "en": "{0}: the whole shader data is exported; Blender is not set, so no .shaded.blend was built",
+  "zh-CN": "{0}：已导出完整着色器数据；未设置 Blender，尚未建立 .shaded.blend",
+  "ja": "{0}：シェーダーデータをすべて書き出しました。Blender が未設定のため .shaded.blend は作っていません",
+  "ko": "{0}: 셰이더 데이터를 모두 내보냄. Blender가 설정되지 않아 .shaded.blend는 만들지 않음"
+ },
+ "{0} 角色著色匯出失敗：{1}": {
+  "en": "{0}: the character shading could not be exported: {1}",
+  "zh-CN": "{0} 角色着色导出失败：{1}",
+  "ja": "{0} のキャラクターシェーディングを書き出せませんでした：{1}",
+  "ko": "{0} 캐릭터 셰이딩 내보내기 실패: {1}"
+ },
+ "{0} 的旁檔：{1}": {
+  "en": "the data file of {0}: {1}",
+  "zh-CN": "{0} 的旁文件：{1}",
+  "ja": "{0} の付属データファイル：{1}",
+  "ko": "{0}의 보조 데이터 파일: {1}"
+ },
+ "讀取動畫藍圖 {0} 的 KawaiiPhysics 節點…": {
+  "en": "Reading the KawaiiPhysics nodes of the animation blueprint {0}…",
+  "zh-CN": "读取动画蓝图 {0} 的 KawaiiPhysics 节点…",
+  "ja": "アニメーションブループリント {0} の KawaiiPhysics ノードを読み込み中…",
+  "ko": "애니메이션 블루프린트 {0}의 KawaiiPhysics 노드 읽는 중…"
+ },
+ "{0}：讀不到曲線（{1}）": {
+  "en": "{0}: its curves could not be read ({1})",
+  "zh-CN": "{0}：读不到曲线（{1}）",
+  "ja": "{0}：カーブを読み取れません（{1}）",
+  "ko": "{0}: 곡선을 읽을 수 없음({1})"
+ },
+ "{0} 的擺動鏈：{1}": {
+  "en": "the swing chains of {0}: {1}",
+  "zh-CN": "{0} 的摆动链：{1}",
+  "ja": "{0} の揺れチェーン：{1}",
+  "ko": "{0}의 흔들림 체인: {1}"
+ },
+ "擺動鏈 {0} 個節點、碰撞體 {1} 個": {
+  "en": "Swing chains: {0} nodes, {1} colliders",
+  "zh-CN": "摆动链 {0} 个节点、碰撞体 {1} 个",
+  "ja": "揺れチェーン：ノード {0} 個、コライダー {1} 個",
+  "ko": "흔들림 체인: 노드 {0}개, 충돌체 {1}개"
+ },
+ "讀取骨架 {0} 的 RBF 驅動與動畫藍圖的 PoseDriver…": {
+  "en": "Reading the RBF drivers of the skeleton {0} and the animation blueprint's PoseDrivers…",
+  "zh-CN": "读取骨架 {0} 的 RBF 驱动与动画蓝图的 PoseDriver…",
+  "ja": "骨格 {0} の RBF ドライバーとアニメーションブループリントの PoseDriver を読み込み中…",
+  "ko": "골격 {0}의 RBF 드라이버와 애니메이션 블루프린트의 PoseDriver 읽는 중…"
+ },
+ "{0}：讀不到姿勢資產（{1}）": {
+  "en": "{0}: its pose asset could not be read ({1})",
+  "zh-CN": "{0}：读不到姿势资产（{1}）",
+  "ja": "{0}：ポーズアセットを読み取れません（{1}）",
+  "ko": "{0}: 포즈 애셋을 읽을 수 없음({1})"
+ },
+ "{0} 的 RBF 驅動：{1}": {
+  "en": "the RBF drivers of {0}: {1}",
+  "zh-CN": "{0} 的 RBF 驱动：{1}",
+  "ja": "{0} の RBF ドライバー：{1}",
+  "ko": "{0}의 RBF 드라이버: {1}"
+ },
+ "RBF 驅動 {0} 個、PoseDriver {1} 個": {
+  "en": "RBF drivers: {0}, PoseDrivers: {1}",
+  "zh-CN": "RBF 驱动 {0} 个、PoseDriver {1} 个",
+  "ja": "RBF ドライバー {0} 個、PoseDriver {1} 個",
+  "ko": "RBF 드라이버 {0}개, PoseDriver {1}개"
+ },
+ "讀取骨架資產（有沒有人形骨表）…": {
+  "en": "Reading the skeleton asset (does it have a humanoid bone table)…",
+  "zh-CN": "读取骨架资产（有没有人形骨表）…",
+  "ja": "骨格アセットを読み込み中（ヒューマノイドのボーン表があるか）…",
+  "ko": "골격 애셋 읽는 중(휴머노이드 본 표가 있는지)…"
+ },
+ "讀取器版本太舊，沒有導出表情曲線。請更新或選擇新版讀取器。": {
+  "en": "The reader is too old to give the expression curves. Update it or choose a newer one.",
+  "zh-CN": "读取器版本太旧，没有导出表情曲线。请更新或选择新版读取器。",
+  "ja": "リーダーが古く、表情カーブを出力できません。更新するか新しいリーダーを選んでください。",
+  "ko": "리더 버전이 너무 오래되어 표정 곡선을 내보내지 않습니다. 업데이트하거나 새 리더를 선택하세요."
+ },
+ "檢查蒙皮網格：{0} / {1} 個檔案，{2} 個是模型": {
+  "en": "Checking skinned meshes: {0} of {1} files, {2} are models",
+  "zh-CN": "检查蒙皮网格：{0} / {1} 个文件，{2} 个是模型",
+  "ja": "スキンメッシュを確認中：{0} / {1} ファイル、うちモデル {2} 個",
+  "ko": "스킨 메시 확인: 파일 {0} / {1}개, 모델 {2}개"
+ },
+ "  {0}：{1} 個其他控制保留於表情資料檔，未套用到模型": {
+  "en": "  {0}: {1} other controls stay in the expression data file and are not applied to the model",
+  "zh-CN": "  {0}：{1} 个其他控制保留于表情数据文件，未套用到模型",
+  "ja": "  {0}：その他のコントロール {1} 個は表情データファイルに残し、モデルには適用していません",
+  "ko": "  {0}: 다른 컨트롤 {1}개는 표정 데이터 파일에 남기고 모델에는 적용하지 않음"
+ },
+ "寫入表情控制 {0} 個": {
+  "en": "Wrote {0} expression controls",
+  "zh-CN": "写入表情控制 {0} 个",
+  "ja": "表情コントロールを {0} 個書き込みました",
+  "ko": "표정 컨트롤 {0}개를 썼습니다"
+ },
+ "讀武器表的預製物材質（第一次）…": {
+  "en": "Reading the prefab materials in the weapon table (the first time)…",
+  "zh-CN": "读武器表的预制物材质（第一次）…",
+  "ja": "武器テーブルのプレハブマテリアルを読み込み中（初回）…",
+  "ko": "무기 표의 프리팹 머티리얼 읽는 중(처음)…"
+ },
+ "金鑰檔必須是 JSON 物件（含 mainKey 與 dynamicKeys）": {
+  "en": "the key file has to be a JSON object (with mainKey and dynamicKeys)",
+  "zh-CN": "密钥文件必须是 JSON 对象（含 mainKey 与 dynamicKeys）",
+  "ja": "キーファイルは JSON オブジェクト（mainKey と dynamicKeys を含む）でなければなりません",
+  "ko": "키 파일은 JSON 객체(mainKey와 dynamicKeys 포함)여야 함"
+ },
+ "金鑰檔的 dynamicKeys 必須是陣列": {
+  "en": "dynamicKeys in the key file has to be an array",
+  "zh-CN": "密钥文件的 dynamicKeys 必须是数组",
+  "ja": "キーファイルの dynamicKeys は配列でなければなりません",
+  "ko": "키 파일의 dynamicKeys는 배열이어야 함"
+ },
+ "dynamicKeys 每一項都要是含 guid 與 key 的物件": {
+  "en": "every item of dynamicKeys has to be an object with guid and key",
+  "zh-CN": "dynamicKeys 每一项都要是含 guid 与 key 的对象",
+  "ja": "dynamicKeys の各項目は guid と key を持つオブジェクトでなければなりません",
+  "ko": "dynamicKeys의 각 항목은 guid와 key를 가진 객체여야 함"
+ },
+ "dynamicKeys 的 guid（32 位十六進位）或 key（64 位十六進位）格式無效": {
+  "en": "a guid (32 hex digits) or key (64 hex digits) in dynamicKeys is not valid",
+  "zh-CN": "dynamicKeys 的 guid（32 位十六进制）或 key（64 位十六进制）格式无效",
+  "ja": "dynamicKeys の guid（16 進 32 桁）または key（16 進 64 桁）の形式が正しくありません",
+  "ko": "dynamicKeys의 guid(16진수 32자리) 또는 key(16진수 64자리) 형식이 올바르지 않음"
+ },
+ "dynamicKeys 內同一個 GUID 重複但金鑰不同：{0}": {
+  "en": "the same GUID stands in dynamicKeys twice with different keys: {0}",
+  "zh-CN": "dynamicKeys 内同一个 GUID 重复但密钥不同：{0}",
+  "ja": "dynamicKeys に同じ GUID が異なるキーで重複しています：{0}",
+  "ko": "dynamicKeys에 같은 GUID가 서로 다른 키로 중복됨: {0}"
+ },
+ "金鑰檔至少要有有效的 mainKey 或 dynamicKeys": {
+  "en": "the key file needs at least a valid mainKey or dynamicKeys",
+  "zh-CN": "密钥文件至少要有有效的 mainKey 或 dynamicKeys",
+  "ja": "キーファイルには有効な mainKey または dynamicKeys が必要です",
+  "ko": "키 파일에는 올바른 mainKey 또는 dynamicKeys가 최소한 하나 필요함"
+ },
+ "讀取 Silver Palace 遊戲檔案（{0}）…": {
+  "en": "Reading the Silver Palace game files ({0})…",
+  "zh-CN": "读取 Silver Palace 游戏文件（{0}）…",
+  "ja": "Silver Palace のゲームファイルを読み込み中（{0}）…",
+  "ko": "Silver Palace 게임 파일 읽는 중({0})…"
+ },
+ "讀取器 {0} exit {1}：{2}": {
+  "en": "the reader {0} ended with {1}: {2}",
+  "zh-CN": "读取器 {0} exit {1}：{2}",
+  "ja": "リーダー {0} が終了コード {1} で終わりました：{2}",
+  "ko": "리더 {0} 종료 코드 {1}: {2}"
+ },
+ "讀取遊戲檔案（{0}）…": {
+  "en": "Reading the game files ({0})…",
+  "zh-CN": "读取游戏文件（{0}）…",
+  "ja": "ゲームファイルを読み込み中（{0}）…",
+  "ko": "게임 파일 읽는 중({0})…"
+ },
+ "{0}：以遊戲的 base pass 烘焙眼睛（第一次要一兩分鐘）…": {
+  "en": "{0}: baking the eyes with the game's own base pass (a minute or two the first time)…",
+  "zh-CN": "{0}：以游戏的 base pass 烘焙眼睛（第一次要一两分钟）…",
+  "ja": "{0}：ゲームのベースパスで目を焼き込み中（初回は 1～2 分）…",
+  "ko": "{0}: 게임의 base pass로 눈을 굽는 중(처음에는 1~2분)…"
+ },
+ "{0}：遊戲的 base pass 無法在這裡執行（{1}），眼睛照底色圖輸出、沒有高光": {
+  "en": "{0}: the game's base pass cannot be run here ({1}); the eyes are written with their base map, without highlights",
+  "zh-CN": "{0}：游戏的 base pass 无法在这里执行（{1}），眼睛按底色图输出、没有高光",
+  "ja": "{0}：ゲームのベースパスをここで実行できません（{1}）。目はベースカラーのまま、ハイライトなしで書き出します",
+  "ko": "{0}: 게임의 base pass를 여기서 실행할 수 없음({1}). 눈은 하이라이트 없이 기본색 텍스처로 출력"
+ },
+ "{0}：眼睛的 base pass 烘成底色與發光（{1}／{2}，發光強度 {3}）": {
+  "en": "{0}: the eyes' base pass is baked into colour and emission ({1} / {2}, emission strength {3})",
+  "zh-CN": "{0}：眼睛的 base pass 烘成底色与发光（{1}／{2}，发光强度 {3}）",
+  "ja": "{0}：目のベースパスをベースカラーと発光に焼き込みました（{1}／{2}、発光強度 {3}）",
+  "ko": "{0}: 눈의 base pass를 기본색과 발광으로 구움({1} / {2}, 발광 강도 {3})"
+ },
+ "材質的貼圖裡沒有 {0}": {
+  "en": "the material's textures do not include {0}",
+  "zh-CN": "材质的贴图里没有 {0}",
+  "ja": "マテリアルのテクスチャに {0} がありません",
+  "ko": "머티리얼 텍스처에 {0}이(가) 없음"
+ },
+ "shader 沒有讀 Material buffer": {
+  "en": "the shader reads no Material buffer",
+  "zh-CN": "shader 没有读 Material buffer",
+  "ja": "シェーダーが Material バッファを読んでいません",
+  "ko": "셰이더가 Material 버퍼를 읽지 않음"
+ },
+ "貼圖暫存器 t{0} 不是材質的 2D 貼圖": {
+  "en": "texture register t{0} is not a 2D texture of the material",
+  "zh-CN": "贴图寄存器 t{0} 不是材质的 2D 贴图",
+  "ja": "テクスチャレジスター t{0} はマテリアルの 2D テクスチャではありません",
+  "ko": "텍스처 레지스터 t{0}은(는) 머티리얼의 2D 텍스처가 아님"
+ },
+ "底色圖上沒有貼圖像素落在材質的三角形上": {
+  "en": "no texel of the base map lies on the material's triangles",
+  "zh-CN": "底色图上没有贴图像素落在材质的三角形上",
+  "ja": "ベースカラーのテクセルがマテリアルの三角形上にありません",
+  "ko": "기본색 텍스처의 텍셀이 머티리얼의 삼각형 위에 없음"
+ },
  "找不到 shader {0}": {
   "en": "shader {0} not found",
   "zh-CN": "找不到 shader {0}",
   "ja": "シェーダー {0} が見つかりません",
   "ko": "셰이더 {0}을(를) 찾을 수 없음"
+ },
+ "讀不了 shader {0}：{1}": {
+  "en": "shader {0} cannot be read: {1}",
+  "zh-CN": "读不了 shader {0}：{1}",
+  "ja": "シェーダー {0} を読み取れません：{1}",
+  "ko": "셰이더 {0}을(를) 읽을 수 없음: {1}"
  },
  "{0} 是打光的 shader，烘下去會帶入這個程式自己的光照": {
   "en": "{0} is a lit shader; a bake would carry this program's own lighting",
@@ -2297,46 +2681,484 @@
   "ja": "虹彩のハイライトをテクスチャに焼き込み中",
   "ko": "홍채 하이라이트를 텍스처에 굽는 중"
  },
-  "讀動畫藍圖的擺動鏈": {
-    "en": "Reading the swing chains in the animation blueprints",
-    "zh-CN": "读取动画蓝图的摆动链",
-    "ja": "アニメーションブループリントの揺れチェーンを読み込み中",
-    "ko": "애니메이션 블루프린트의 흔들림 체인 읽는 중"
-  },
-  "讀骨架與動畫藍圖的 RBF 修正": {
-    "en": "Reading the RBF correctives in the skeleton and animation blueprints",
-    "zh-CN": "读取骨架与动画蓝图的 RBF 修正",
-    "ja": "スケルトンとアニメーションブループリントの RBF 補正を読み込み中",
-    "ko": "스켈레톤과 애니메이션 블루프린트의 RBF 보정 읽는 중"
-  },
-  "以 CUE4Parse 掛載 Silver Palace 封存檔": {
-    "en": "Mounting Silver Palace archives with CUE4Parse",
-    "zh-CN": "以 CUE4Parse 挂载 Silver Palace 封存档",
-    "ja": "CUE4Parse で Silver Palace のアーカイブをマウント中",
-    "ko": "CUE4Parse로 Silver Palace 아카이브 마운트 중"
-  },
-  "檢查已掛載的角色骨骼網格": {
-    "en": "Checking mounted character skeletal meshes",
-    "zh-CN": "检查已挂载的角色骨骼网格",
-    "ja": "マウント済みのキャラクタースケルタルメッシュを確認中",
-    "ko": "마운트된 캐릭터 스켈레탈 메시 확인 중"
-  },
-  "以 CUE4Parse 匯出 {0}": {
-    "en": "Exporting {0} with CUE4Parse",
-    "zh-CN": "以 CUE4Parse 导出 {0}",
-    "ja": "CUE4Parse で {0} を書き出し中",
-    "ko": "CUE4Parse로 {0} 내보내는 중"
-  },
-  "讀取材質與貼圖色彩空間": {
-    "en": "Reading material and texture colour spaces",
-    "zh-CN": "读取材质与贴图色彩空间",
-    "ja": "マテリアルとテクスチャの色空間を読み込み中",
-    "ko": "머티리얼 및 텍스처 색 공간 읽는 중"
-  },
-  "建立 Polylode 中介場景": {
-    "en": "Building Polylode interchange scene",
-    "zh-CN": "建立 Polylode 中介场景",
-    "ja": "Polylode 中間シーンを構築中",
-    "ko": "Polylode 중간 씬 생성 중"
-  }
+ "讀動畫藍圖的擺動鏈": {
+  "en": "Reading the swing chains in the animation blueprints",
+  "zh-CN": "读取动画蓝图的摆动链",
+  "ja": "アニメーションブループリントの揺れチェーンを読み込み中",
+  "ko": "애니메이션 블루프린트의 흔들림 체인 읽는 중"
+ },
+ "讀骨架與動畫藍圖的 RBF 修正": {
+  "en": "Reading the RBF correctives in the skeleton and animation blueprints",
+  "zh-CN": "读取骨架与动画蓝图的 RBF 修正",
+  "ja": "スケルトンとアニメーションブループリントの RBF 補正を読み込み中",
+  "ko": "스켈레톤과 애니메이션 블루프린트의 RBF 보정 읽는 중"
+ },
+ "以 CUE4Parse 掛載 Silver Palace 封存檔": {
+  "en": "Mounting Silver Palace archives with CUE4Parse",
+  "zh-CN": "以 CUE4Parse 挂载 Silver Palace 封存档",
+  "ja": "CUE4Parse で Silver Palace のアーカイブをマウント中",
+  "ko": "CUE4Parse로 Silver Palace 아카이브 마운트 중"
+ },
+ "檢查已掛載的角色骨骼網格": {
+  "en": "Checking mounted character skeletal meshes",
+  "zh-CN": "检查已挂载的角色骨骼网格",
+  "ja": "マウント済みのキャラクタースケルタルメッシュを確認中",
+  "ko": "마운트된 캐릭터 스켈레탈 메시 확인 중"
+ },
+ "以 CUE4Parse 匯出 {0}": {
+  "en": "Exporting {0} with CUE4Parse",
+  "zh-CN": "以 CUE4Parse 导出 {0}",
+  "ja": "CUE4Parse で {0} を書き出し中",
+  "ko": "CUE4Parse로 {0} 내보내는 중"
+ },
+ "讀取材質與貼圖色彩空間": {
+  "en": "Reading material and texture colour spaces",
+  "zh-CN": "读取材质与贴图色彩空间",
+  "ja": "マテリアルとテクスチャの色空間を読み込み中",
+  "ko": "머티리얼 및 텍스처 색 공간 읽는 중"
+ },
+ "建立 Polylode 中介場景": {
+  "en": "Building Polylode interchange scene",
+  "zh-CN": "建立 Polylode 中介场景",
+  "ja": "Polylode 中間シーンを構築中",
+  "ko": "Polylode 중간 씬 생성 중"
+ },
+ "讀取安裝資料夾，列出可以匯出的模型（F5）": {
+  "en": "Read the install folder and list the models to export (F5)",
+  "zh-CN": "读取安装文件夹，列出可以导出的模型（F5）",
+  "ja": "インストールフォルダーを読み、書き出せるモデルを一覧にします（F5）",
+  "ko": "설치 폴더를 읽어 내보낼 수 있는 모델을 나열합니다 (F5)"
+ },
+ "只看勾選的": {
+  "en": "Ticked only",
+  "zh-CN": "只看勾选的",
+  "ja": "チェック済みのみ",
+  "ko": "체크한 것만"
+ },
+ "沒有勾選模型": {
+  "en": "Nothing ticked",
+  "zh-CN": "没有勾选模型",
+  "ja": "チェックなし",
+  "ko": "체크한 모델 없음"
+ },
+ "已勾選 {0} 個": {
+  "en": "{0} ticked",
+  "zh-CN": "已勾选 {0} 个",
+  "ja": "{0} 個をチェック",
+  "ko": "{0}개 체크됨"
+ },
+ "變更…": {
+  "en": "Change…",
+  "zh-CN": "更改…",
+  "ja": "変更…",
+  "ko": "변경…"
+ },
+ "變更輸出資料夾與匯出格式": {
+  "en": "Change the output folder and formats",
+  "zh-CN": "更改输出文件夹与导出格式",
+  "ja": "出力フォルダーと書き出し形式を変更します",
+  "ko": "출력 폴더와 내보내기 형식을 변경합니다"
+ },
+ "還沒有選輸出資料夾": {
+  "en": "No output folder chosen yet",
+  "zh-CN": "还没有选输出文件夹",
+  "ja": "出力フォルダーが未選択です",
+  "ko": "출력 폴더를 아직 선택하지 않았습니다"
+ },
+ "還沒有模型清單": {
+  "en": "No models listed yet",
+  "zh-CN": "还没有模型列表",
+  "ja": "モデルの一覧がまだありません",
+  "ko": "아직 모델 목록이 없습니다"
+ },
+ "掃描完成後，模型會列在這裡。": {
+  "en": "The models are listed here once the scan is done.",
+  "zh-CN": "扫描完成后，模型会列在这里。",
+  "ja": "スキャンが終わると、モデルがここに並びます。",
+  "ko": "스캔이 끝나면 모델이 여기에 나열됩니다."
+ },
+ "掃描會讀取遊戲的安裝資料夾，列出可以預覽和匯出的模型；不會改動遊戲檔案。還沒設定資料夾時會先請你選。": {
+  "en": "A scan reads the game's install folder and lists the models you can preview and export. It never changes the game's files. If the folder is not set yet, you are asked for it first.",
+  "zh-CN": "扫描会读取游戏的安装文件夹，列出可以预览和导出的模型；不会改动游戏文件。还没设置文件夹时会先请你选。",
+  "ja": "スキャンはゲームのインストールフォルダーを読み、プレビューと書き出しができるモデルを一覧にします。ゲームのファイルは変更しません。フォルダーが未設定なら、先に選択を求めます。",
+  "ko": "스캔은 게임 설치 폴더를 읽어 미리 보고 내보낼 수 있는 모델을 나열합니다. 게임 파일은 변경하지 않습니다. 폴더를 아직 설정하지 않았다면 먼저 선택하도록 묻습니다."
+ },
+ "遊戲": {
+  "en": "Games",
+  "zh-CN": "游戏",
+  "ja": "ゲーム",
+  "ko": "게임"
+ },
+ "工具": {
+  "en": "Tools",
+  "zh-CN": "工具",
+  "ja": "ツール",
+  "ko": "도구"
+ },
+ "停止掃描": {
+  "en": "Stop scan",
+  "zh-CN": "停止扫描",
+  "ja": "スキャンを停止",
+  "ko": "스캔 중지"
+ },
+ "重新掃描": {
+  "en": "Scan again",
+  "zh-CN": "重新扫描",
+  "ja": "再スキャン",
+  "ko": "다시 스캔"
+ },
+ "已停止掃描": {
+  "en": "The scan was stopped",
+  "zh-CN": "已停止扫描",
+  "ja": "スキャンを停止しました",
+  "ko": "스캔을 중지했습니다"
+ },
+ "掃描失敗：{0}": {
+  "en": "The scan failed: {0}",
+  "zh-CN": "扫描失败：{0}",
+  "ja": "スキャンに失敗しました：{0}",
+  "ko": "스캔 실패: {0}"
+ },
+ "要停止掃描嗎？還沒寫下的進度下次要重做。": {
+  "en": "Stop the scan? Progress not saved yet has to be redone next time.",
+  "zh-CN": "要停止扫描吗？还没写下的进度下次要重做。",
+  "ja": "スキャンを停止しますか？保存されていない進み具合は次回やり直しになります。",
+  "ko": "스캔을 중지할까요? 아직 저장되지 않은 진행분은 다음에 다시 해야 합니다."
+ },
+ "{0} 個模型，{1} 掃描；遊戲更新後請重新掃描": {
+  "en": "{0} models, scanned {1}; scan again after a game update",
+  "zh-CN": "{0} 个模型，{1} 扫描；游戏更新后请重新扫描",
+  "ja": "モデル {0} 個（{1} にスキャン）。ゲームの更新後は再スキャンしてください",
+  "ko": "모델 {0}개, {1}에 스캔함. 게임 업데이트 후에는 다시 스캔하세요"
+ },
+ "停止轉換": {
+  "en": "Stop converting",
+  "zh-CN": "停止转换",
+  "ja": "変換を停止",
+  "ko": "변환 중지"
+ },
+ "已停止轉換": {
+  "en": "The conversion was stopped",
+  "zh-CN": "已停止转换",
+  "ja": "変換を停止しました",
+  "ko": "변환을 중지했습니다"
+ },
+ "勾選": {
+  "en": "Tick",
+  "zh-CN": "勾选",
+  "ja": "チェックする",
+  "ko": "체크"
+ },
+ "取消勾選": {
+  "en": "Untick",
+  "zh-CN": "取消勾选",
+  "ja": "チェックを外す",
+  "ko": "체크 해제"
+ },
+ "只匯出這些": {
+  "en": "Export only these",
+  "zh-CN": "只导出这些",
+  "ja": "これらだけ書き出す",
+  "ko": "이것만 내보내기"
+ },
+ "複製模型編號": {
+  "en": "Copy model id",
+  "zh-CN": "复制模型编号",
+  "ja": "モデル ID をコピー",
+  "ko": "모델 ID 복사"
+ },
+ "開啟匯出的資料夾": {
+  "en": "Open the exported folder",
+  "zh-CN": "打开导出的文件夹",
+  "ja": "書き出したフォルダーを開く",
+  "ko": "내보낸 폴더 열기"
+ },
+ "停止全部": {
+  "en": "Stop all",
+  "zh-CN": "停止全部",
+  "ja": "すべて停止",
+  "ko": "모두 중지"
+ },
+ "重試失敗的": {
+  "en": "Retry failed",
+  "zh-CN": "重试失败的",
+  "ja": "失敗分を再試行",
+  "ko": "실패한 것 다시 시도"
+ },
+ "清除已結束的": {
+  "en": "Clear ended",
+  "zh-CN": "清除已结束的",
+  "ja": "終了分を消去",
+  "ko": "끝난 것 지우기"
+ },
+ "雙擊完成的模型在檢視器開啟；右鍵有更多動作": {
+  "en": "Double-click a finished model to open it in the viewer; right-click for more",
+  "zh-CN": "双击完成的模型在查看器打开；右键有更多操作",
+  "ja": "完了したモデルをダブルクリックするとビューアーで開きます。右クリックでその他の操作",
+  "ko": "완료된 모델을 두 번 클릭하면 뷰어에서 열립니다. 오른쪽 클릭으로 더 많은 작업"
+ },
+ "複製記錄": {
+  "en": "Copy log",
+  "zh-CN": "复制记录",
+  "ja": "ログをコピー",
+  "ko": "로그 복사"
+ },
+ "清除記錄": {
+  "en": "Clear log",
+  "zh-CN": "清除记录",
+  "ja": "ログを消去",
+  "ko": "로그 지우기"
+ },
+ "開啟輸出資料夾": {
+  "en": "Open output folder",
+  "zh-CN": "打开输出文件夹",
+  "ja": "出力フォルダーを開く",
+  "ko": "출력 폴더 열기"
+ },
+ "選擇輸出資料夾": {
+  "en": "Choose the output folder",
+  "zh-CN": "选择输出文件夹",
+  "ja": "出力フォルダーを選択",
+  "ko": "출력 폴더 선택"
+ },
+ "佇列與記錄": {
+  "en": "Queue and log",
+  "zh-CN": "队列与记录",
+  "ja": "キューとログ",
+  "ko": "대기열과 로그"
+ },
+ "沒有進行中的匯出": {
+  "en": "No export running",
+  "zh-CN": "没有进行中的导出",
+  "ja": "実行中の書き出しはありません",
+  "ko": "진행 중인 내보내기 없음"
+ },
+ "匯出中：{0} / {1}": {
+  "en": "Exporting: {0} / {1}",
+  "zh-CN": "导出中：{0} / {1}",
+  "ja": "書き出し中：{0} / {1}",
+  "ko": "내보내는 중: {0} / {1}"
+ },
+ "匯出中：{0} / {1}，{2} 個失敗": {
+  "en": "Exporting: {0} / {1}, {2} failed",
+  "zh-CN": "导出中：{0} / {1}，{2} 个失败",
+  "ja": "書き出し中：{0} / {1}、{2} 個失敗",
+  "ko": "내보내는 중: {0} / {1}, {2}개 실패"
+ },
+ "匯出結束：{0} / {1}": {
+  "en": "Export ended: {0} / {1}",
+  "zh-CN": "导出结束：{0} / {1}",
+  "ja": "書き出し終了：{0} / {1}",
+  "ko": "내보내기 종료: {0} / {1}"
+ },
+ "匯出結束：{0} / {1}，{2} 個失敗": {
+  "en": "Export ended: {0} / {1}, {2} failed",
+  "zh-CN": "导出结束：{0} / {1}，{2} 个失败",
+  "ja": "書き出し終了：{0} / {1}、{2} 個失敗",
+  "ko": "내보내기 종료: {0} / {1}, {2}개 실패"
+ },
+ "略過 {0} 個已經在佇列裡的模型": {
+  "en": "Already in the queue, skipped: {0}",
+  "zh-CN": "跳过 {0} 个已经在队列里的模型",
+  "ja": "すでにキューにあるモデル {0} 個を飛ばしました",
+  "ko": "이미 대기열에 있는 모델 {0}개를 건너뛰었습니다"
+ },
+ "無法啟動匯出：{0}": {
+  "en": "The export could not start: {0}",
+  "zh-CN": "无法启动导出：{0}",
+  "ja": "書き出しを開始できません：{0}",
+  "ko": "내보내기를 시작할 수 없음: {0}"
+ },
+ "預覽錯誤：{0}": {
+  "en": "Preview error: {0}",
+  "zh-CN": "预览错误：{0}",
+  "ja": "プレビューエラー：{0}",
+  "ko": "미리보기 오류: {0}"
+ },
+ "要停止所有匯出嗎？進行中的模型可能留下不完整的檔案。": {
+  "en": "Stop every export? The models being converted may leave incomplete files.",
+  "zh-CN": "要停止所有导出吗？进行中的模型可能留下不完整的文件。",
+  "ja": "すべての書き出しを停止しますか？変換中のモデルは不完全なファイルを残すことがあります。",
+  "ko": "모든 내보내기를 중지할까요? 변환 중인 모델은 불완전한 파일을 남길 수 있습니다."
+ },
+ "停止匯出 {0}；已寫出的檔案可能不完整": {
+  "en": "Stopped exporting {0}; files already written may be incomplete",
+  "zh-CN": "停止导出 {0}；已写出的文件可能不完整",
+  "ja": "{0} の書き出しを停止しました。書き出し済みのファイルは不完全なことがあります",
+  "ko": "{0} 내보내기를 중지함. 이미 쓴 파일은 불완전할 수 있습니다"
+ },
+ "停止這一個": {
+  "en": "Stop this one",
+  "zh-CN": "停止这一个",
+  "ja": "これを停止",
+  "ko": "이 항목 중지"
+ },
+ "重新匯出": {
+  "en": "Export again",
+  "zh-CN": "重新导出",
+  "ja": "もう一度書き出す",
+  "ko": "다시 내보내기"
+ },
+ "在檢視器開啟": {
+  "en": "Open in the viewer",
+  "zh-CN": "在查看器打开",
+  "ja": "ビューアーで開く",
+  "ko": "뷰어에서 열기"
+ },
+ "複製錯誤訊息": {
+  "en": "Copy the error message",
+  "zh-CN": "复制错误消息",
+  "ja": "エラーメッセージをコピー",
+  "ko": "오류 메시지 복사"
+ },
+ "✓ 找到了": {
+  "en": "✓ Found",
+  "zh-CN": "✓ 找到了",
+  "ja": "✓ 見つかりました",
+  "ko": "✓ 찾음"
+ },
+ "✗ 路徑不存在": {
+  "en": "✗ Not there",
+  "zh-CN": "✗ 路径不存在",
+  "ja": "✗ パスがありません",
+  "ko": "✗ 경로 없음"
+ },
+ "未設定": {
+  "en": "Not set",
+  "zh-CN": "未设置",
+  "ja": "未設定",
+  "ko": "설정 안 됨"
+ },
+ "姿勢（寫進 .glb）": {
+  "en": "Poses (written into the .glb)",
+  "zh-CN": "姿势（写进 .glb）",
+  "ja": "ポーズ（.glb に書き込む）",
+  "ko": "포즈 (.glb에 기록)"
+ },
+ "表情（寫進 .glb）": {
+  "en": "Expressions (written into the .glb)",
+  "zh-CN": "表情（写进 .glb）",
+  "ja": "表情（.glb に書き込む）",
+  "ko": "표정 (.glb에 기록)"
+ },
+ "分享": {
+  "en": "Sharing",
+  "zh-CN": "分享",
+  "ja": "共有",
+  "ko": "공유"
+ },
+ "一般": {
+  "en": "General",
+  "zh-CN": "常规",
+  "ja": "全般",
+  "ko": "일반"
+ },
+ "變更會立即儲存在你的使用者資料夾。": {
+  "en": "Changes are saved at once, in your user folder.",
+  "zh-CN": "更改会立即保存在你的用户文件夹。",
+  "ja": "変更はすぐにユーザーフォルダーへ保存されます。",
+  "ko": "변경 사항은 사용자 폴더에 바로 저장됩니다."
+ },
+ "匯出的模型寫到這裡，依遊戲與模型編號分資料夾": {
+  "en": "Exported models are written here, in folders by game and model id",
+  "zh-CN": "导出的模型写到这里，按游戏与模型编号分文件夹",
+  "ja": "書き出したモデルの保存先（ゲームとモデル ID ごとのフォルダー）",
+  "ko": "내보낸 모델이 게임과 모델 ID별 폴더로 여기에 저장됩니다"
+ },
+ "匯出內容": {
+  "en": "What is exported",
+  "zh-CN": "导出内容",
+  "ja": "書き出す内容",
+  "ko": "내보낼 내용"
+ },
+ "在 Steam 尋找遊戲": {
+  "en": "Find games in Steam",
+  "zh-CN": "在 Steam 寻找游戏",
+  "ja": "Steam でゲームを探す",
+  "ko": "Steam에서 게임 찾기"
+ },
+ "在 Steam 遊戲庫尋找還沒有設定的遊戲；已經填好的路徑不會更動": {
+  "en": "Look in the Steam libraries for games not set yet; paths already filled in are left alone",
+  "zh-CN": "在 Steam 游戏库寻找还没有设置的游戏；已经填好的路径不会更动",
+  "ja": "未設定のゲームを Steam ライブラリから探します。入力済みのパスは変更しません",
+  "ko": "아직 설정하지 않은 게임을 Steam 라이브러리에서 찾습니다. 이미 입력한 경로는 바꾸지 않습니다"
+ },
+ "尋找中…": {
+  "en": "Looking…",
+  "zh-CN": "寻找中…",
+  "ja": "探しています…",
+  "ko": "찾는 중…"
+ },
+ "找到 {0} 個遊戲": {
+  "en": "Games found: {0}",
+  "zh-CN": "找到 {0} 个游戏",
+  "ja": "{0} 個のゲームが見つかりました",
+  "ko": "게임 {0}개를 찾았습니다"
+ },
+ "Steam 遊戲庫裡沒有找到": {
+  "en": "None found in the Steam libraries",
+  "zh-CN": "Steam 游戏库里没有找到",
+  "ja": "Steam ライブラリには見つかりませんでした",
+  "ko": "Steam 라이브러리에서 찾지 못했습니다"
+ },
+ "每個遊戲都已經設定": {
+  "en": "Every game is already set",
+  "zh-CN": "每个游戏都已经设置",
+  "ja": "すべてのゲームが設定済みです",
+  "ko": "모든 게임이 이미 설정되어 있습니다"
+ },
+ "（輸出資料夾裡還沒有模型）": {
+  "en": "(No models in the output folder yet)",
+  "zh-CN": "（输出文件夹里还没有模型）",
+  "ja": "（出力フォルダーにまだモデルがありません）",
+  "ko": "(출력 폴더에 아직 모델이 없습니다)"
+ },
+ "著色": {
+  "en": "Shading",
+  "zh-CN": "着色",
+  "ja": "シェーディング",
+  "ko": "셰이딩"
+ },
+ "啟動器資料夾或含 SilverPalace/Content/Paks 的遊戲資料夾": {
+  "en": "The launcher's folder, or the game folder holding SilverPalace/Content/Paks",
+  "zh-CN": "启动器文件夹或含 SilverPalace/Content/Paks 的游戏文件夹",
+  "ja": "ランチャーのフォルダー、または SilverPalace/Content/Paks を含むゲームフォルダー",
+  "ko": "런처 폴더 또는 SilverPalace/Content/Paks가 있는 게임 폴더"
+ },
+ "Silver Palace AES 金鑰檔": {
+  "en": "Silver Palace AES keys file",
+  "zh-CN": "Silver Palace AES 密钥文件",
+  "ja": "Silver Palace AES キーファイル",
+  "ko": "Silver Palace AES 키 파일"
+ },
+ "含 mainKey 與 dynamicKeys 的 JSON（或點擊貼上金鑰）": {
+  "en": "A JSON with mainKey and dynamicKeys (or paste the keys)",
+  "zh-CN": "含 mainKey 与 dynamicKeys 的 JSON（或点击粘贴密钥）",
+  "ja": "mainKey と dynamicKeys を含む JSON（またはキーを貼り付け）",
+  "ko": "mainKey와 dynamicKeys가 있는 JSON(또는 키 붙여 넣기)"
+ },
+ "Silver Palace 映射檔（.usmap，選填）": {
+  "en": "Silver Palace mappings file (.usmap, optional)",
+  "zh-CN": "Silver Palace 映射文件（.usmap，选填）",
+  "ja": "Silver Palace マッピングファイル（.usmap、任意）",
+  "ko": "Silver Palace 매핑 파일(.usmap, 선택)"
+ },
+ "選填：UE 5.4 未帶版本屬性的 .usmap 映射檔": {
+  "en": "Optional: a .usmap mappings file for UE 5.4 unversioned properties",
+  "zh-CN": "选填：UE 5.4 未带版本属性的 .usmap 映射文件",
+  "ja": "任意：UE 5.4 のバージョンなしプロパティ用 .usmap マッピングファイル",
+  "ko": "선택: UE 5.4 버전 없는 속성용 .usmap 매핑 파일"
+ },
+ "選填：<folder>/<character>/scene.json": {
+  "en": "Optional: <folder>/<character>/scene.json",
+  "zh-CN": "选填：<folder>/<character>/scene.json",
+  "ja": "任意：<folder>/<character>/scene.json",
+  "ko": "선택: <folder>/<character>/scene.json"
+ },
+ "Silver Palace 的角色封包是加密的，讀取需要你這個用戶端版本的 AES 金鑰（含 mainKey 與各封包 GUID 對應 dynamicKeys 的 JSON，或 0x 加 64 位十六進位金鑰字串）。未指定金鑰時，程式會優先使用程式旁有效的 silverpalace-keys.json。\n\n你可以選擇已有的金鑰檔，或直接貼上金鑰字串／JSON，程式會存成 silver_palace_keys.json。之後把檔名含 silver 的金鑰檔放在 %LOCALAPPDATA%\\Polylode、程式旁、安裝資料夾、下載、文件或桌面，程式就會自動找到。": {
+  "en": "Silver Palace's character archives are encrypted; reading them needs the AES keys for your client version (a JSON with mainKey and dynamicKeys, one per archive GUID, or a key of 0x and 64 hexadecimal digits). When no keys are named, a valid silverpalace-keys.json beside the program is used first.\n\nChoose a keys file you already have, or paste a key or the JSON: it is saved as silver_palace_keys.json. A keys file with silver in its name is then found by itself in %LOCALAPPDATA%\\Polylode, beside the program, in the install folder, Downloads, Documents or on the desktop.",
+  "zh-CN": "Silver Palace 的角色封包是加密的，读取需要你这个客户端版本的 AES 密钥（含 mainKey 与各封包 GUID 对应 dynamicKeys 的 JSON，或 0x 加 64 位十六进制密钥字符串）。未指定密钥时，程序会优先使用程序旁有效的 silverpalace-keys.json。\n\n你可以选择已有的密钥文件，或直接粘贴密钥字符串／JSON，程序会存成 silver_palace_keys.json。之后把文件名含 silver 的密钥文件放在 %LOCALAPPDATA%\\Polylode、程序旁、安装文件夹、下载、文档或桌面，程序就会自动找到。",
+  "ja": "Silver Palace のキャラクターアーカイブは暗号化されており、読み取りにはお使いのクライアントのバージョンの AES キーが必要です（mainKey と各アーカイブの GUID に対応する dynamicKeys を含む JSON、または 0x と 16 進数 64 桁のキー）。キーを指定しない場合は、プログラムの隣にある有効な silverpalace-keys.json を優先して使います。\n\n既存のキーファイルを選ぶか、キーまたは JSON を貼り付けると、silver_palace_keys.json として保存します。以後、名前に silver を含むキーファイルを %LOCALAPPDATA%\\Polylode、プログラムの隣、インストールフォルダー、ダウンロード、ドキュメント、デスクトップのいずれかに置くと自動で見つけます。",
+  "ko": "Silver Palace의 캐릭터 아카이브는 암호화되어 있어, 읽으려면 사용 중인 클라이언트 버전의 AES 키가 필요합니다(mainKey와 각 아카이브 GUID에 해당하는 dynamicKeys가 있는 JSON 또는 0x와 16진수 64자리 키). 키를 지정하지 않으면 프로그램 옆의 유효한 silverpalace-keys.json을 먼저 사용합니다.\n\n가지고 있는 키 파일을 선택하거나 키 또는 JSON을 붙여 넣으면 silver_palace_keys.json으로 저장합니다. 이후 이름에 silver가 들어간 키 파일을 %LOCALAPPDATA%\\Polylode, 프로그램 옆, 설치 폴더, 다운로드, 문서 또는 바탕 화면에 두면 자동으로 찾습니다."
+ }
 }

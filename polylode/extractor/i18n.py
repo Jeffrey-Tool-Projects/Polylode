@@ -120,6 +120,15 @@ def _turn(widget: QWidget, attribute: str, setter: str) -> None:
         getattr(widget, setter)(turned)
 
 
+def put(widget: QWidget, text: str) -> None:
+    """*text* (as written, in the source language) shown on *widget* in the chosen one, and turned again with the rest
+    when another is chosen: for a text set while the window is open."""
+    turned = tr(text)
+    widget.setProperty(_SOURCE + "text", text)
+    widget.setProperty(_SHOWN + "text", turned)
+    widget.setText(turned)
+
+
 def _set(item, role: int, value) -> None:
     """``QListWidgetItem.setData(role, value)``; ``QStandardItem.setData(value, role)``."""
     if isinstance(item, QListWidgetItem):

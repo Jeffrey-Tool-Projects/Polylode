@@ -120,6 +120,10 @@ Rectangle {
     property string hint: "選一個模型後按「預覽」"
     // a file loaded and framed: the view's process then looks for its poses (view_host.Poses)
     signal loaded()
+    // the loaded file's size is known (*found*), or was looked for in the drawn scene and not found
+    signal sized(bool found)
+    // false while the size of a loaded file is still looked for
+    property bool sizeSettled: !sizing.running
     // set from Python in the chosen language (preview.PreviewPanel.apply_texts)
     property string hintSource: ""
     property string loadingText: "載入中…"
@@ -135,6 +139,8 @@ Rectangle {
     // read holds the window
     onSourceChanged: {
         clearStyles();
+        sizing.stop();
+        measuredLow = measuredHigh = Qt.vector3d(0, 0, 0);
         loader.source = "";
         deferred.restart();
     }
@@ -142,6 +148,27 @@ Rectangle {
         id: deferred
         interval: 50
         onTriggered: loader.source = root.source
+    }
+    // a file the window did not measure: Qt knows its models' boxes only once they have been drawn, so they are
+    // looked for after each of the first frames, and the view is framed again when they are there
+    Timer {
+        id: sizing
+        property int tries: 0
+        interval: 25
+        repeat: true
+        onTriggered: {
+            var box = {};
+            root.measure(loader, box);
+            if (box.low) {
+                root.measuredLow = box.low;
+                root.measuredHigh = box.high;
+            }
+            if (root.measured || ++tries >= 80) {
+                stop();
+                root.refit();
+                root.sized(root.measured);
+            }
+        }
     }
     // the model's box as the window measured it from a glTF file's own data (preview.gltf_bounds): the
     // loader's own bounds are all zero for a skinned model, and every character is one; without it, the
@@ -245,15 +272,15 @@ Rectangle {
             onStatusChanged: {
                 if (status !== RuntimeLoader.Success)
                     return;
-                if (!root.framed && root.loaderBoxEmpty) {
-                    var box = {};
-                    root.measure(loader, box);
-                    root.measuredLow = box.low ? box.low : Qt.vector3d(0, 0, 0);
-                    root.measuredHigh = box.high ? box.high : Qt.vector3d(0, 0, 0);
-                }
                 root.look(0, 0);
                 root.prepareStyles();
                 root.loaded();
+                if (root.measured) {
+                    root.sized(true);
+                } else {
+                    sizing.tries = 0;
+                    sizing.start();
+                }
             }
         }
     }

@@ -35,6 +35,8 @@ class Settings:
     parallel_exports: int = 2
     #: Separate from the opt-in setting for the other games.
     silver_shaders: bool = True
+    #: how the window was left: its geometry, the page shown, whether the queue and log were open (``app.Window``)
+    window: dict = field(default_factory=dict)
 
     def install(self, source: str) -> Path | None:
         value = self.installs.get(source)
@@ -53,7 +55,7 @@ def load(path: Path | None = None) -> Settings:
         return Settings()
     # every field read back, the language too: left out, the window's choice was forgotten at every start
     known = {key: data[key] for key in ("installs", "tools", "output", "language", "formats", "poses", "expressions", "export_shaders",
-                                       "parallel_exports", "silver_shaders") if key in data}
+                                       "parallel_exports", "silver_shaders", "window") if key in data}
     return Settings(**known)
 
 

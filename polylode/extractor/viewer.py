@@ -3,7 +3,7 @@ preview's turnable view, with fixed views, wireframe, backdrop and light, and wh
 
 Qt Quick 3D reads the file (``RuntimeLoader``, through the assimp importer the program carries), so glTF, FBX
 and OBJ all open; what a glTF holds is read from its own JSON (:func:`model_info`), the other formats show
-their size.  ``ModelExtractor.exe <file>`` opens straight into this page, for "Open with".
+their size.  ``Polylode.exe <file>`` opens straight into this page, for "Open with".
 """
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ from pathlib import Path
 from PySide6.QtCore import QFile, QProcess, Qt, QUrl
 from PySide6.QtGui import QDesktopServices, QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QCheckBox, QFileDialog, QMessageBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit,
+    QAbstractItemView, QCheckBox, QFileDialog, QFrame, QMessageBox, QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QPlainTextEdit,
     QPushButton, QSlider, QSplitter, QVBoxLayout, QWidget,
 )
 
-from .i18n import tr
+from .i18n import put, translate, tr
 from .preview import PreviewPanel, background
 
 #: the settings key of the Discord application whose Activity a shared site's front page is (``share.SITE_SCRIPT``)
@@ -149,18 +149,30 @@ class ViewerPage(QWidget):
         super().__init__()
         self.window_ = window
         self.setAcceptDrops(True)
+        #: the output folder has changed since it was listed (an export ended): listed again when the page is seen
+        self.outdated = True
+        self._listed_from = ""
         layout = QVBoxLayout(self)
+        layout.setContentsMargins(16, 16, 16, 10)
         top = QHBoxLayout()
         title = QLabel("模型檢視器")
         title.setObjectName("title")
         top.addWidget(title)
         top.addStretch(1)
+        self.info_button = QPushButton("檔案內容")
+        self.info_button.setObjectName("flat")
+        self.info_button.setCheckable(True)
+        self.info_button.setChecked(True)
+        self.info_button.toggled.connect(lambda on: self.info.setVisible(on))
+        top.addWidget(self.info_button)
         open_button = QPushButton("開啟檔案…")
+        open_button.setObjectName("primary")
         open_button.clicked.connect(self._open_dialog)
         top.addWidget(open_button)
         layout.addLayout(top)
         hint = QLabel("輸出資料夾裡的模型列在左邊；也可以開啟或拖進任何 .glb／.gltf／.fbx／.obj。")
         hint.setObjectName("muted")
+        hint.setWordWrap(True)
         layout.addWidget(hint)
 
         files = QWidget()
@@ -168,6 +180,7 @@ class ViewerPage(QWidget):
         files_layout.setContentsMargins(0, 0, 0, 0)
         self.search = QLineEdit()
         self.search.setPlaceholderText("搜尋檔名…")
+        self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self._filter)
         files_layout.addWidget(self.search)
         self.files = QListWidget()
@@ -180,9 +193,11 @@ class ViewerPage(QWidget):
         files_layout.addWidget(self.files, 1)
         buttons = QHBoxLayout()
         refresh = QPushButton("重新整理")
+        refresh.setToolTip("F5")
         refresh.clicked.connect(self.refresh)
         buttons.addWidget(refresh)
         remove = QPushButton("刪除…")
+        remove.setObjectName("danger")
         remove.setToolTip("把選取的模型（同名的 .glb／.fbx／.blend… 與貼圖資料夾）移到資源回收筒；按住 Ctrl 或 Shift 可以選好幾個")
         remove.clicked.connect(self.delete_selected)
         buttons.addWidget(remove)
@@ -194,6 +209,7 @@ class ViewerPage(QWidget):
         self.share_button.clicked.connect(self.share)
         files_layout.addWidget(self.share_button)
         self.tidy_button = QPushButton("更新網站清單")
+        self.tidy_button.setObjectName("flat")
         self.tidy_button.setToolTip("依 GitHub 上還在的模型重寫網站首頁與清單（不上傳模型）：在 GitHub 刪掉的模型就會從首頁拿掉")
         self.tidy_button.clicked.connect(self.tidy)
         files_layout.addWidget(self.tidy_button)
@@ -210,20 +226,27 @@ class ViewerPage(QWidget):
             root.setProperty("hint", "從左邊選一個模型，或開啟、拖進一個檔案")
             root.setProperty("hintSource", "")
             self.panel.apply_texts()
-        centre_layout.addWidget(self.panel, 1)
         # two rows, so the page narrows with the window instead of holding it wide
+        bar = QFrame()
+        bar.setObjectName("viewBar")
+        bar_layout = QVBoxLayout(bar)
+        bar_layout.setContentsMargins(8, 8, 8, 8)
         views = QHBoxLayout()
+        views.setSpacing(4)
         for label, yaw, pitch in VIEWS:
             button = QPushButton(label)
-            button.setMinimumWidth(0)
+            button.setObjectName("seg")
+            button.setMinimumWidth(44)          # on a very small window the button gives way, not the window
             button.clicked.connect(lambda _c, y=yaw, p=pitch: self.look(y, p))
             views.addWidget(button)
-        centre_layout.addLayout(views)
+        bar_layout.addLayout(views)
         controls = QHBoxLayout()
         self.wireframe = QCheckBox("線框")
         self.wireframe.toggled.connect(lambda on: self._set("wireframe", on))
         controls.addWidget(self.wireframe)
         self.backdrop = QPushButton(next(iter(BACKDROPS)))
+        self.backdrop.setObjectName("seg")
+        self._backdrop = 0
         self.backdrop.clicked.connect(self._toggle_backdrop)
         controls.addWidget(self.backdrop)
         controls.addWidget(QLabel("光"))
@@ -233,13 +256,16 @@ class ViewerPage(QWidget):
         self.light.setMinimumWidth(60)
         self.light.valueChanged.connect(lambda value: self._set("light", value / 100))
         controls.addWidget(self.light, 1)
-        centre_layout.addLayout(controls)
+        bar_layout.addLayout(controls)
+        centre_layout.addWidget(self.panel, 1)
+        centre_layout.addWidget(bar)
 
         self.info = QPlainTextEdit()
         self.info.setReadOnly(True)
         self.info.setPlaceholderText("檔案內容")
 
         split = QSplitter(Qt.Horizontal)
+        split.setHandleWidth(12)
         split.addWidget(files)
         split.addWidget(centre)
         split.addWidget(self.info)
@@ -247,6 +273,7 @@ class ViewerPage(QWidget):
         split.setStretchFactor(1, 6)
         split.setStretchFactor(2, 2)
         split.setSizes([260, 700, 260])
+        split.setChildrenCollapsible(False)
         layout.addWidget(split, 1)
 
     def _set(self, name: str, value) -> None:
@@ -261,21 +288,23 @@ class ViewerPage(QWidget):
 
     def _toggle_backdrop(self) -> None:
         names = list(BACKDROPS)
-        now = names[(names.index(self.backdrop.text()) + 1) % len(names)]
-        self.backdrop.setText(now)
+        self._backdrop = (self._backdrop + 1) % len(names)
+        now = names[self._backdrop]             # not found by the button's text, which is in the language shown
+        put(self.backdrop, now)
         self._set("backdrop", BACKDROPS[now])
 
     def refresh(self) -> None:
         """The model files under the output folder, newest first, listed on a thread (a large output folder is
         thousands of files to walk) and shown when found."""
         self.files.clear()
+        self.outdated, self._listed_from = False, self.window_.settings.output
         output = Path(self.window_.settings.output) if self.window_.settings.output else None
         if output is None or not output.is_dir():
-            self.files.addItem("（在「設定」指定輸出資料夾後，匯出的模型會列在這裡）")
+            self._note("（在「設定」指定輸出資料夾後，匯出的模型會列在這裡）")
             return
         self._listing = getattr(self, "_listing", 0) + 1
         listing = self._listing
-        self.files.addItem("讀取輸出資料夾…")
+        self._note("讀取輸出資料夾…")
 
         def find():
             return sorted((p for p in output.rglob("*") if p.suffix.lower() in SUFFIXES and p.is_file()),
@@ -286,8 +315,10 @@ class ViewerPage(QWidget):
                 return
             self.files.clear()
             if error is not None:
-                self.files.addItem(f"讀不了輸出資料夾：{error}")
+                self._note(f"讀不了輸出資料夾：{error}")
                 return
+            if not paths:
+                self._note("（輸出資料夾裡還沒有模型）")
             for path in paths:
                 item = QListWidgetItem(str(path.relative_to(output)))
                 item.setData(Qt.UserRole, path)
@@ -295,6 +326,13 @@ class ViewerPage(QWidget):
             self._filter(self.search.text())
 
         background(self, find, found)
+
+    def _note(self, text: str) -> None:
+        """A line in the list that is not a file: it cannot be selected."""
+        item = QListWidgetItem(text)
+        item.setFlags(Qt.NoItemFlags)
+        self.files.addItem(item)
+        translate(self.files)
 
     def delete_selected(self) -> None:
         """The selected exported models' files to the recycle bin, after saying which: every model selected (Ctrl- or
@@ -511,7 +549,7 @@ class ViewerPage(QWidget):
     def _filter(self, text: str) -> None:
         for row in range(self.files.count()):
             item = self.files.item(row)
-            item.setHidden(bool(text) and text.lower() not in item.text().lower())
+            item.setHidden(bool(text) and bool(item.data(Qt.UserRole)) and text.lower() not in item.text().lower())
 
     def _open_dialog(self) -> None:
         chosen, _kind = QFileDialog.getOpenFileName(self, tr("開啟模型"), "", tr("模型 (*.glb *.gltf *.fbx *.obj)"))
@@ -562,6 +600,5 @@ class ViewerPage(QWidget):
 
     def showEvent(self, event) -> None:
         super().showEvent(event)
-        if self.files.count() == 0:
+        if self.outdated or self._listed_from != self.window_.settings.output:
             self.refresh()
-

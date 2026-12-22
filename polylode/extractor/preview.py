@@ -196,12 +196,12 @@ class Offscreen:
         if box is not None:
             self.root.setProperty("frameLow", QVector3D(*box[0]))
             self.root.setProperty("frameHigh", QVector3D(*box[1]))
-        self.root.setProperty("source", QUrl.fromLocalFile(str(path)))
+        set_source(self.root, path)
         deadline = time.monotonic() + seconds
         while True:
             self.frame()
             state = self.root.property("state_")
-            if state not in ("", "loading") or time.monotonic() > deadline:
+            if (state not in ("", "loading") and self.root.property("sizeSettled")) or time.monotonic() > deadline:
                 return state
             time.sleep(0.02)
 
@@ -211,6 +211,15 @@ class Offscreen:
             self.frame()
         self.context.makeCurrent(self.surface)
         return self.target.toImage()
+
+
+def set_source(root, path: Path) -> None:
+    """*path* given to the view, emptied first when it has that path already: a file written anew over the one shown
+    (an export repeated) is no change of ``source``, and the view kept the old model."""
+    url = QUrl.fromLocalFile(str(path))
+    if root.property("source") == url:
+        root.setProperty("source", QUrl())
+    root.setProperty("source", url)
 
 
 def load_check(glb: Path, seconds: float = 30, styles: bool = False) -> dict:
@@ -396,13 +405,23 @@ def gltf_bounds(path: Path) -> tuple[tuple[float, float, float], tuple[float, fl
     return tuple(map(float, every.min(0))), tuple(map(float, every.max(0)))
 
 
+#: the axes of a file :func:`fbx_bounds` measures: Y up, Z to the front, X to the side, as this program writes them
+FBX_AXES = {b"UpAxis": 1, b"UpAxisSign": 1, b"FrontAxis": 2, b"FrontAxisSign": 1, b"CoordAxis": 0, b"CoordAxisSign": 1}
+#: node properties that move a mesh beyond its ``Lcl`` values, with the number that moves nothing
+FBX_MOVES = {"RotationOffset": 0, "RotationPivot": 0, "ScalingOffset": 0, "ScalingPivot": 0, "PreRotation": 0,
+             "PostRotation": 0, "GeometricTranslation": 0, "GeometricRotation": 0, "GeometricScaling": 1,
+             "RotationOrder": 0}
+
+
 def fbx_bounds(path: Path) -> tuple[tuple[float, float, float], tuple[float, float, float]] | None:
     """The box a binary FBX's geometry fills: each ``Geometry``'s ``Vertices`` through the ``Lcl``
-    transforms of the ``Model`` chain it hangs from.  Other node properties are not read (a file from
-    another tool may carry pivots, which move it a little; the box only frames the view).
+    transforms of the ``Model`` chain it hangs from.
 
     Qt's loader ignores ``UnitScaleFactor``: a file of ours (100) and the same file set to 1 drew at the
-    same size, both at the raw box.  None for a file this cannot read (FBX 7.5's 64-bit records, text FBX).
+    same size, both at the raw box.  It does turn a file with other axes than ours, and applies pivots, pre- and
+    post-rotations and geometric transforms (measured with ``tests/fbx_box.py``'s files).  None for a file with one
+    of those, and for one this cannot read (FBX 7.5's 64-bit records, text FBX): the view then measures what Qt
+    drew (``preview.qml``'s ``sizing``).
     """
     import struct
     import numpy as np
@@ -411,6 +430,12 @@ def fbx_bounds(path: Path) -> tuple[tuple[float, float, float], tuple[float, flo
         data = Path(path).read_bytes()
         top = F._top(data)
         geometries, models, parent = {}, {}, {}
+        if b"GlobalSettings" in top:
+            for held, _p, inner, inner_stop in F._records(data, *top[b"GlobalSettings"]):
+                if held == b"Properties70":
+                    for _q, values, _c, _d in F._records(data, inner, inner_stop):
+                        if FBX_AXES.get(values[0][1], values[-1][1]) != values[-1][1]:
+                            return None
         for name, props, start, stop in F._records(data, *top[b"Objects"]):
             if name == b"Geometry":
                 for held, values, _a, _b in F._records(data, start, stop):
@@ -424,6 +449,8 @@ def fbx_bounds(path: Path) -> tuple[tuple[float, float, float], tuple[float, flo
                             key = values[0][1].decode("utf-8", "replace")
                             if key.startswith("Lcl "):
                                 lcl[key] = [float(v[1]) for v in values[4:7]]
+                            elif key in FBX_MOVES and any(float(v[1]) != FBX_MOVES[key] for v in values[4:]):
+                                return None
                 models[int(props[0][1])] = lcl
         for _name, props, _start, _stop in F._records(data, *top[b"Connections"]):
             if props[0][1] == b"OO":
@@ -602,15 +629,16 @@ class PreviewPanel(QWidget):
         #: stands where the view's window goes until its process has given it
         self.placeholder = QLabel(self.root.property("hint"))
         self.placeholder.setAlignment(Qt.AlignCenter)
-        self.placeholder.setObjectName("muted")
+        self.placeholder.setObjectName("viewHint")
         self.placeholder.setWordWrap(True)
         self.placeholder.setMinimumSize(200, 200)
-        self.placeholder.setStyleSheet("background: #1e2129;")
         layout.addWidget(self.placeholder, 1)
         self.container: QWidget | None = None
         self.host: QProcess | None = None
         self._host_lines = b""
         self._asked = 0
+        #: whether the view has drawn the file last asked for (its process says so by listing the poses)
+        self.loaded = False
         from .stepbar import StepBar
         # the conversion a preview waits for (the file's own load is the view's bar)
         self.steps = StepBar()
@@ -626,7 +654,9 @@ class PreviewPanel(QWidget):
         self.pose_list.currentIndexChanged.connect(self._pose_chosen)
         row.addWidget(self.pose_list, 1)
         self.pose_row.hide()
-        layout.addWidget(self.pose_row)
+        moves = QHBoxLayout()                    # side by side; with only one of them, it has the width
+        moves.addWidget(self.pose_row, 1)
+        layout.addLayout(moves)
         # the model's expressions, chosen apart from the pose and held over it ("無": none)
         self.expression_row = QWidget()
         row = QHBoxLayout(self.expression_row)
@@ -638,14 +668,17 @@ class PreviewPanel(QWidget):
         self.expression_list.currentIndexChanged.connect(self._expression_chosen)
         row.addWidget(self.expression_list, 1)
         self.expression_row.hide()
-        layout.addWidget(self.expression_row)
+        moves.addWidget(self.expression_row, 1)
         from .character_styles import STYLES
         self.style_list = QComboBox()
+        self.style_list.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.style_list.setMinimumContentsLength(6)
         for ident, label in STYLES:
             self.style_list.addItem(label, ident)
         self.style_list.currentIndexChanged.connect(
             lambda _index: self.root.setProperty("characterStyle", self.style_list.currentData()))
         controls = QHBoxLayout()
+        controls.addWidget(QLabel("著色"))
         controls.addWidget(self.style_list, 1)
         self.save_glb = QPushButton()
         self.save_glb.setEnabled(False)
@@ -707,12 +740,17 @@ class PreviewPanel(QWidget):
             except ValueError:
                 names = []
             self._list_poses([str(name) for name in names] if isinstance(names, list) else [])
+            self.loaded = self.current is not None
         elif kind == "EXPRESSIONS":
             try:
                 names = json.loads(text)
             except ValueError:
                 names = []
             self._list_expressions([str(name) for name in names] if isinstance(names, list) else [])
+        elif kind == "SIZED":
+            if text == "0" and self.current is not None:
+                from .i18n import tr
+                self.caption.setText(f"{self.caption.text()}\n{tr('量不到這個檔案的大小，視角放在原點；用滾輪縮放')}")
         elif kind == "ERROR":
             self.placeholder.setText(text)
 
@@ -742,10 +780,11 @@ class PreviewPanel(QWidget):
 
     def _list_expressions(self, names: list[str]) -> None:
         """*names* listed after "無" (none, chosen); the row hidden with none."""
+        from .i18n import tr
         self.expression_list.blockSignals(True)
         self.expression_list.clear()
         if names:
-            self.expression_list.addItem("無")
+            self.expression_list.addItem(tr("無"))
             self.expression_list.addItems(names)
             self.expression_list.setCurrentIndex(0)
         self.expression_list.blockSignals(False)
@@ -763,6 +802,8 @@ class PreviewPanel(QWidget):
         for index, (_ident, label) in enumerate(STYLES):
             self.style_list.setItemText(index, tr(label))
         self.style_list.setToolTip(tr(LIMITS))
+        if self.expression_list.count():
+            self.expression_list.setItemText(0, tr("無"))
         self.save_glb.setText(tr("另存 GLB"))
         self.save_glb.setToolTip(tr("保留原始 GLB 內容，不套用預覽燈光或當前姿勢"))
         root = self.root
@@ -803,7 +844,7 @@ class PreviewPanel(QWidget):
         """*path* shown: its display copy and box read on a thread, then given to the view (framed by the box of
         the parts it draws as soon as the load is done)."""
         from .i18n import tr
-        self.current = Path(path)
+        self.current, self.loaded = Path(path), False
         self.save_glb.setEnabled(False)
         self._asked += 1
         asked = self._asked
@@ -830,15 +871,14 @@ class PreviewPanel(QWidget):
             if box is not None:
                 self.root.setProperty("frameLow", QVector3D(*box[0]))
                 self.root.setProperty("frameHigh", QVector3D(*box[1]))
-            self.root.setProperty("source", QUrl.fromLocalFile(str(shown)))
-            unmeasured = "" if box is not None else "\n" + tr("量不到這個檔案的大小，視角放在原點；用滾輪縮放")
-            self.caption.setText(tr(f"{named}\n左鍵拖曳旋轉、右鍵平移、滾輪縮放") + unmeasured)
+            set_source(self.root, shown)
+            self.caption.setText(tr(f"{named}\n左鍵拖曳旋轉、右鍵平移、滾輪縮放"))
 
         background(self, prepare, ready)
 
     def show_message(self, text: str) -> None:
         self.save_glb.setEnabled(False)
-        self.current = None
+        self.current, self.loaded = None, False
         self._asked += 1
         self._list_poses([])
         self._list_expressions([])

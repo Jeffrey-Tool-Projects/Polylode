@@ -16,8 +16,8 @@ class StepBar(QWidget):
     def __init__(self):
         super().__init__()
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 2, 0, 2)
-        layout.setSpacing(2)
+        layout.setContentsMargins(0, 2, 0, 4)
+        layout.setSpacing(4)
         self.label = QLabel()
         self.label.setObjectName("muted")
         self.label.setWordWrap(True)

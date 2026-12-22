@@ -315,6 +315,7 @@ def run() -> int:
         print("EXPRESSIONS " + json.dumps(poses.expressions, ensure_ascii=False), flush=True)
 
     root.loaded.connect(loaded)
+    root.sized.connect(lambda found: print(f"SIZED {int(found)}", flush=True))
     inbox.line.connect(lambda text: apply(root, view, text, poses), Qt.QueuedConnection)
     inbox.ended.connect(app.quit, Qt.QueuedConnection)
 

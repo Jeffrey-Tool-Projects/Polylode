@@ -351,10 +351,7 @@ def test_a_preview_is_a_glb_only_job_shown_in_the_panel_and_kept_for_next_time(t
     window = A.Window()
     page = next(window.pages.widget(i) for i in range(window.pages.count())
                 if getattr(getattr(window.pages.widget(i), "source", None), "id", "") == "endfield")
-    page.models = [Model("endfield", "chr_0001_x_postmodel", "x", "")]
-    item = A.QStandardItem("x")
-    item.setData(0, A.Qt.UserRole)
-    page.table_model.appendRow([item, A.QStandardItem(""), A.QStandardItem("chr_0001_x_postmodel")])
+    page._list([Model("endfield", "chr_0001_x_postmodel", "x", "")])
     page.table.setCurrentIndex(page.proxy.index(0, 0))
     page.preview()
     assert page.preview_process.waitForFinished(30000)
@@ -802,11 +799,7 @@ def test_one_box_ticks_every_listed_model_or_none_and_shows_how_many_are(tmp_pat
                 if getattr(getattr(window.pages.widget(i), "source", None), "id", "") == "gf2")
     box = page.tick_all
     assert not box.isEnabled()                                          # nothing listed yet
-    for k, name in enumerate(("Clukay", "Cheyanne", "Lenna")):
-        item = A.QStandardItem(name)
-        item.setCheckable(True)
-        item.setData(k, A.Qt.UserRole)
-        page.table_model.appendRow([item, A.QStandardItem(""), A.QStandardItem(f"c_{name}")])
+    page._list([Model("gf2", f"c_{name}", name, "") for name in ("Clukay", "Cheyanne", "Lenna")])
     assert box.isEnabled() and box.checkState() == A.Qt.Unchecked
     page.table_model.item(0, 0).setCheckState(A.Qt.Checked)
     assert box.checkState() == A.Qt.PartiallyChecked                    # some ticked
