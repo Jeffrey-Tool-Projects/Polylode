@@ -231,21 +231,43 @@ def index_row(path: Path, relative: str, stamp: list, cache: Path) -> dict:
     return row
 
 
+def worker_rows(folder: Path, number: int) -> Path:
+    """Where worker *number* of a scan writes each index row as soon as it is read: what an interrupted scan leaves."""
+    return folder / f'bundle_index.worker-{number}.jsonl'
+
+
+def _rows(path: Path) -> tuple[list[dict], bool]:
+    """The index rows of *path*, and whether every line was one: a scan stopped while writing leaves half a line."""
+    rows, whole = [], True
+    for line in path.read_bytes().splitlines():
+        try:
+            row = json.loads(line)
+            row['path'], row['stamp']
+        except (ValueError, KeyError, TypeError):
+            whole = False
+            continue
+        rows.append(row)
+    return rows, whole
+
+
 def scan(install: Path, output: Path, limit: int = 0, parallel=None):
     """A resumable CAB/dependency/container index, one bundle member at a time.  With *parallel* (``[relative path,
     …] → rows in that order``) the files to read, when there are :data:`PARALLEL_FROM` or more, are read side by side
-    (``extractor.gf2_source.index_rows``): a game update or the first scan reads thousands."""
+    (``extractor.gf2_source.index_rows``): a game update or the first scan reads thousands.  What the workers of an
+    interrupted scan had read (:func:`worker_rows`) is taken into the index first."""
     output.parent.mkdir(parents=True, exist_ok=True)
     version = configure_unity(install)
     print(f'UNITY {version["version"]} from {version["source"]}', flush=True)
-    previous = {}
+    previous, whole = {}, True
     if output.exists():
-        for line in output.read_text(encoding='utf8').splitlines():
-            row = json.loads(line)
-            previous[row['path']] = row
+        rows, whole = _rows(output)
+        previous = {row['path']: row for row in rows}
+    left = sorted(output.parent.glob('bundle_index.worker-*.jsonl'))
+    for path in left:
+        previous.update({row['path']: row for row in _rows(path)[0]})
     everything = bundle_paths(install)
     present = {path.relative_to(install).as_posix() for path in everything}
-    if any(relative not in present for relative in previous):
+    if left or not whole or any(relative not in present for relative in previous):
         # A bundle the install no longer has keeps giving the catalog its CABs and GameObjects, pointing at a file that
         # is not there: an update renames bundles (GF2 3.0 dropped thousands, IslandLife §7.1508), and a scan then
         # listed every candidate of those CABs as unread instead of reading the renamed bundles.  The index is
@@ -256,6 +278,8 @@ def scan(install: Path, output: Path, limit: int = 0, parallel=None):
             for row in previous.values():
                 log.write(json.dumps(row, ensure_ascii=False) + '\n')
         partial.replace(output)
+        for path in left:
+            path.unlink()
     paths = everything[:limit] if limit else everything
     todo = []
     for path in paths:
@@ -273,6 +297,8 @@ def scan(install: Path, output: Path, limit: int = 0, parallel=None):
                                                                                          output.parent)
                 log.write(json.dumps(row, ensure_ascii=False) + '\n')
             log.flush()
+            for path in output.parent.glob('bundle_index.worker-*.jsonl'):
+                path.unlink()                                   # every row of theirs is in the index now
             return output
         for number, (path, relative, stamp) in enumerate(todo, 1):
             progress.report(number, len(todo), '建立 bundle 索引')

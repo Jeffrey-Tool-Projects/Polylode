@@ -49,26 +49,33 @@ def _index_in_workers(install: Path, cache: Path, relatives: list[str], log: Log
     """The bundle index's rows of *relatives*, read by worker processes side by side (:func:`index_rows`); None for
     a file whose worker failed (``bundles.scan`` reads it itself)."""
     from ..core.parallel import slices, worker_count
+    from ..gf2.bundles import worker_rows
     from .jobs import in_workers
     runs = slices(relatives, worker_count(len(relatives)))
     log(f"以 {len(runs)} 個行程同時讀 {len(relatives)} 個 bundle")
     rows = []
-    for run, answer in zip(runs, in_workers("gf2-index", [{"install": str(install), "cache": str(cache), "paths": run}
-                                                          for run in runs], log)):
+    tasks = [{"install": str(install), "cache": str(cache), "paths": run, "rows": str(worker_rows(cache, number))}
+             for number, run in enumerate(runs)]
+    for run, answer in zip(runs, in_workers("gf2-index", tasks, log)):
         rows += answer if answer is not None else [None] * len(run)
     return rows
 
 
 def index_rows(task: dict) -> list:
-    """``--worker gf2-index``: the bundle index's rows of the files the task names (``bundles.index_row``)."""
+    """``--worker gf2-index``: the bundle index's rows of the files the task names (``bundles.index_row``), each also
+    written to the task's ``rows`` file once it is read, so a scan stopped part way keeps them."""
+    import json
     from ..gf2.bundles import configure_unity, index_row
     install = Path(task["install"])
     configure_unity(install)
     rows = []
-    for relative in task["paths"]:
-        path = install / relative
-        stat = path.stat()
-        rows.append(index_row(path, relative, [stat.st_size, stat.st_mtime_ns], Path(task["cache"])))
+    with open(task["rows"], "w", encoding="utf8") as kept:
+        for relative in task["paths"]:
+            path = install / relative
+            stat = path.stat()
+            rows.append(index_row(path, relative, [stat.st_size, stat.st_mtime_ns], Path(task["cache"])))
+            kept.write(json.dumps(rows[-1], ensure_ascii=False) + "\n")
+            kept.flush()
     return rows
 
 
