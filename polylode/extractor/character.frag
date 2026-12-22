@@ -47,8 +47,16 @@ void MAIN() {
     vec2 duv1=dFdx(UV0), duv2=dFdy(UV0);
     vec3 dp2perp=cross(dp2,N), dp1perp=cross(N,dp1);
     vec3 T=dp2perp*duv1.x+dp1perp*duv2.x, B=dp2perp*duv1.y+dp1perp*duv2.y;
-    float frame=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20));
+    float frame=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-30));
     T*=frame; B*=frame;
+    if(game==4 && normalAvailable) {
+        // glTF already converted the DirectX green channel. Sample as linear data.
+        float c=cos(normalRotation), s=sin(normalRotation);
+        vec2 st=mat2(c,s,-s,c)*(UV0*normalUv.xy)+normalUv.zw;
+        vec3 tangentN=texture(strandNormalMap,st).rgb*2.-1.;
+        vec3 mapped=(T*tangentN.x+B*tangentN.y)*normalStrength+N*tangentN.z;
+        if(dot(mapped,mapped)>1e-12) N=normalize(mapped);
+    }
     vec2 meshUv=UV0;
     bool iris=eyeOn && eyeMode==1 && eyeHighlight;
     bool inside=true;

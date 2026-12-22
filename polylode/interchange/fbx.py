@@ -37,7 +37,7 @@ from pathlib import Path
 import numpy as np
 
 from ..endfield.fbxfile import euler_xyz
-from .glb import TO_Y_UP, _image
+from .glb import TO_Y_UP, _image, _surface_png
 
 VERSION = 7400
 MAGIC = b"Kaydara FBX Binary  \x00\x1a\x00"
@@ -249,15 +249,18 @@ def write(document: dict, arrays, folder: Path, target: Path) -> dict:
         base = record["maps"].get(record.get("base") or "")
         alpha_from = record.get("alpha_from") if record.get("alpha_from") in ("r", "g", "b") else None
 
-        def texture_of(entry: dict, alpha_from) -> int:
+        def texture_of(entry: dict, alpha_from, *, normal=False) -> int:
             path = (folder / entry["file"]).resolve()
             scale = tuple(float(v) for v in (entry.get("scale") or [1, 1]))
             offset = tuple(float(v) for v in (entry.get("offset") or [0, 0]))
-            if (path, alpha_from) not in videos:          # the image bytes once per file (and coverage channel)
-                data, _mime = _image(path, alpha_from)
+            variant = "normal" if normal else alpha_from
+            if (path, variant) not in videos:
+                data = _surface_png(path, "normal") if normal else _image(path, alpha_from)[0]
                 file_name = path.name if data[:4] == b"\x89PNG" or path.suffix.lower() in (".png", ".jpg", ".jpeg") \
                     else path.with_suffix(".png").name
-                if alpha_from:
+                if normal:
+                    file_name = f"{path.stem}_normal.png"
+                elif alpha_from:
                     file_name = f"{path.stem}_{alpha_from}_alpha.png"
                 video = uid()
                 vid = objects.add("Video", ("L", video), _named(path.stem, "Video"), ("S", "Clip"))
@@ -269,10 +272,10 @@ def write(document: dict, arrays, folder: Path, target: Path) -> dict:
                 vid.add("RelativeFilename", ("S", file_name))
                 vid.add("Content", ("R", data))
                 counts["Video"] += 1
-                videos[(path, alpha_from)] = (video, file_name)
-            key = (path, alpha_from, scale, offset)
+                videos[(path, variant)] = (video, file_name)
+            key = (path, variant, scale, offset)
             if key not in images:           # a texture per file and placement: two materials may tile one image apart
-                video, file_name = videos[(path, alpha_from)]
+                video, file_name = videos[(path, variant)]
                 texture = uid()
                 tex = objects.add("Texture", ("L", texture), _named(path.stem, "Texture"), ("S", ""))
                 tex.add("Type", ("S", "TextureVideoClip"))
@@ -307,6 +310,12 @@ def write(document: dict, arrays, folder: Path, target: Path) -> dict:
                 # the coverage is the image's alpha: Unity and Blender read a material as transparent from this
                 link(texture, ident, "TransparentColor")
                 held["TransparentColor"] = record.get("base")
+        normal = record["maps"].get("NormalMap")
+        if normal and normal.get("normal_map") and not normal.get("srgb"):
+            from ..extractor.character_styles import missing_effect_coverage, silver_material
+            if silver_material(record) and not missing_effect_coverage(record):
+                link(texture_of(normal, None, normal=True), ident, "NormalMap")
+                held["NormalMap"] = "NormalMap"
         emission = record.get("emission")
         if emission:
             _p(props, "EmissiveColor", "Color", "", "A", *[float(v) for v in emission.get("color", (1, 1, 1))[:3]])

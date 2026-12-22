@@ -129,6 +129,10 @@ def apply_material(material, data, folder):
     p = {key: g.value(value, key) for key, value in data.items() if isinstance(value, (int, float))}
     geom = g.node("ShaderNodeNewGeometry")
     normal = Value(g, geom.outputs["Normal"], True)
+    # The glTF importer has already supplied the tangent frame, UV transform
+    # and OpenGL green channel. Reuse its socket when replacing the BSDF.
+    if data["family"] == "silver_palace" and original.inputs["Normal"].is_linked:
+        normal = original_input("Normal", True)
     incoming = Value(g, geom.outputs["Incoming"], True)
     normal = g.normalize(g.vec(normal[0], normal[2], -normal[1]))
     view = g.normalize(g.vec(incoming[0], incoming[2], -incoming[1]))

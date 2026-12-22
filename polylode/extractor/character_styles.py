@@ -114,6 +114,10 @@ def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, b
         transform = base_texture.get("extensions", {}).get("KHR_texture_transform", {})
         maps = native.get("maps", {})
         style = native_style(native, pbr)
+        normal = (material.get("normalTexture") or {}) if style["family"] == "silver_palace" else {}
+        placement = normal.get("extensions", {}).get("KHR_texture_transform", {})
+        if placement.get("texCoord", normal.get("texCoord", 0)) != 0:
+            normal = {}
         eye = eye_style(native)
         surface = maps.get(style.pop("surfaceMap"))
         if style["family"] == "silver_palace" and surface and "texture" not in surface:
@@ -135,6 +139,10 @@ def read_materials(path: Path, texture_dir: Path | None = None) -> tuple[dict, b
                           "baseRotation": transform.get("rotation", 0),
                           "shadowLut": texture(maps.get(style.pop("shadowLutMap"))),
                           "surface": surface_uri,
+                          "tangentNormal": texture({"texture": normal["index"]}) if "index" in normal else "",
+                          "normalUv": [*placement.get("scale", [1, 1]), *placement.get("offset", [0, 0])],
+                          "normalRotation": placement.get("rotation", 0),
+                          "normalStrength": normal.get("scale", 1),
                           **{key: texture(maps.get(prop)) for key, prop in eye.pop("maps").items()},
                           **style, **eye})
     return document, blob, materials

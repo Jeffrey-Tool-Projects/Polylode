@@ -33,6 +33,29 @@ def _value(data, prop):
     return np.frombuffer(raw, dtype={b"f": "<f4", b"d": "<f8", b"l": "<i8", b"i": "<i4", b"b": "u1"}[kind], count=count)
 
 
+def test_silver_normal_is_embedded_once_with_opengl_green(tmp_path):
+    from io import BytesIO
+    from PIL import Image
+
+    document, arrays = _scene(tmp_path)
+    skin = document["materials"]["skin"]
+    skin["source_package"] = "SilverPalace/Content/Test"
+    Image.new("RGBA", (2, 2), (119, 101, 251, 8)).save(tmp_path / "normal.png")
+    skin["maps"]["NormalMap"] = dict(file="normal.png", srgb=False, normal_map=True)
+    target = tmp_path / "normal.fbx"
+    report = fbx.write(document, arrays, tmp_path, target)
+    assert report["materials"]["skin"]["NormalMap"] == "NormalMap"
+    data = target.read_bytes()
+    videos = [_value(data, _children(data, a, b)["Content"][0][0])
+              for name, _, a, b in _objects(data) if name == "Video"]
+    normal, = (image for image in videos if image != PNG)
+    assert Image.open(BytesIO(normal)).getpixel((0, 0)) == (119, 154, 251)
+    assert b"NormalMap" in data
+    skin["maps"]["NormalMap"]["normal_map"] = False
+    fbx.write(document, arrays, tmp_path, target)
+    assert b"NormalMap" not in target.read_bytes()
+
+
 def test_the_file_holds_the_skeleton_skin_polygons_materials_and_shapes(tmp_path):
     document, arrays = _scene(tmp_path)
     report = fbx.write(document, arrays, tmp_path, tmp_path / "out.fbx")

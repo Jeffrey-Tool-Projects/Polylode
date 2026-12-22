@@ -161,19 +161,23 @@ def _texture_transform(record: dict) -> dict | None:
             "offset": [float(offset[0]), float(1 - scale[1] - offset[1])]}
 
 
-def _surface_texture(entry, kind, folder, builder, gltf, images):
-    """Convert linear MRA or DirectX normals once per image for standard glTF clients."""
+def _surface_png(path, kind):
+    """Convert Silver Palace MRA or DirectX normals for glTF and FBX."""
     from PIL import Image, ImageOps
 
+    with Image.open(path) as image:
+        red, green, blue = image.convert("RGB").split()
+    channels = (blue, green, red) if kind == "orm" else (red, ImageOps.invert(green), blue)
+    stream = io.BytesIO()
+    Image.merge("RGB", channels).save(stream, format="PNG")
+    return stream.getvalue()
+
+
+def _surface_texture(entry, kind, folder, builder, gltf, images):
     path = (folder / entry["file"]).resolve()
     key = (path, kind)
     if key not in images:
-        with Image.open(path) as image:
-            red, green, blue = image.convert("RGB").split()
-        channels = (blue, green, red) if kind == "orm" else (red, ImageOps.invert(green), blue)
-        stream = io.BytesIO()
-        Image.merge("RGB", channels).save(stream, format="PNG")
-        gltf["images"].append({"name": f"{path.stem}_{kind}", "bufferView": builder.view(stream.getvalue()),
+        gltf["images"].append({"name": f"{path.stem}_{kind}", "bufferView": builder.view(_surface_png(path, kind)),
                                "mimeType": "image/png"})
         gltf["textures"].append({"source": len(gltf["images"]) - 1, "sampler": 0})
         images[key] = len(gltf["textures"]) - 1

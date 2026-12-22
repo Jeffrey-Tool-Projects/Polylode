@@ -37,6 +37,11 @@ CustomMaterial {
     property vector3d sceneLight: Qt.vector3d(1, 1, 1)
     property vector3d sceneShadow: Qt.vector3d(.18, .18, .18)
     property TextureInput surfaceMap: TextureInput { texture: Texture { source: "" } }
+    property TextureInput strandNormalMap: TextureInput { texture: Texture { source: "" } }
+    property bool normalAvailable: false
+    property vector4d normalUv: Qt.vector4d(1, 1, 0, 0)
+    property real normalRotation: 0
+    property real normalStrength: 1
     property TextureInput shadowLutMap: TextureInput { texture: Texture { source: ""; tilingModeHorizontal: Texture.ClampToEdge; tilingModeVertical: Texture.ClampToEdge } }
     property real shadowBrightness: 0.5
     property real shadowSaturation: 1

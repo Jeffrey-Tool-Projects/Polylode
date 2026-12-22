@@ -41,6 +41,11 @@ def test_standard_pbr_textures_keep_original_shader_maps(tmp_path):
     assert pixel(mat["extras"]["maps"]["MRA Map"]["texture"]) == (31, 80, 199)
     assert pixel(mat["normalTexture"]["index"]) == (119, 154, 251)
     assert "normalTexture" not in doc["materials"][1]
+    from polylode.extractor.character_styles import read_materials
+    _, _, preview = read_materials(model, tmp_path / "preview")
+    assert preview[0]["tangentNormal"].endswith(".png")
+    assert preview[0]["normalUv"] == [1, 1, 0, 0]
+    assert not preview[1].get("tangentNormal")
 
 
 def test_blender_imports_standard_surface_maps_without_source_files(tmp_path):

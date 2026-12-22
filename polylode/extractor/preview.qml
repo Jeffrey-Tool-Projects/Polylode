@@ -83,6 +83,11 @@ Rectangle {
                 mat.baseRotation = data.baseRotation || 0;
                 mat.rampMap.texture.source = data.ramp || "";
                 mat.surfaceMap.texture.source = data.surface || "";
+                mat.normalAvailable = Boolean(data.tangentNormal);
+                mat.strandNormalMap.texture.source = data.tangentNormal || "";
+                if (data.normalUv) mat.normalUv = Qt.vector4d(data.normalUv[0], data.normalUv[1], data.normalUv[2], data.normalUv[3]);
+                mat.normalRotation = data.normalRotation || 0;
+                mat.normalStrength = data.normalStrength === undefined ? 1 : data.normalStrength;
                 mat.shadowLutMap.texture.source = data.shadowLut || "";
                 // the eye's own program (character_styles.eye_style)
                 mat.eyeMode = data.eyeMode || 0;

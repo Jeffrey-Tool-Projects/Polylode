@@ -27,6 +27,45 @@ def fixture(tmp_path, family="endfield"):
     return path
 
 
+def test_silver_normal_reaches_the_packed_shader_output(tmp_path):
+    from PIL import Image
+    from test_interchange_glb import _scene
+    blender = os.environ.get("BLENDER_EXE") or shutil.which("blender")
+    if not blender:
+        pytest.skip("Blender required for material readback")
+    doc, arrays = _scene(tmp_path)
+    arrays["p0_wgt"][-1] = [1, 0]
+    mat = doc["materials"]["skin"]
+    mat["source_package"] = "SilverPalace/Content/Test"
+    mat["native_material"] = {"Scalars": {"Shadow Intensity": .37}}
+    Image.new("RGB", (4, 4), (150, 90, 247)).save(tmp_path / "n.png")
+    mat["maps"]["NormalMap"] = dict(file="n.png", srgb=False, normal_map=True)
+    source = tmp_path / "model.glb"
+    glb.write(doc, arrays, tmp_path, source)
+    bundle = shader_export.write_bundle(source, tmp_path / "test.shaders")
+    output = tmp_path / "test.blend"
+    shader_export.write_blend(bundle, Path(blender), output)
+    check = tmp_path / "read.py"
+    check.write_text("""
+import bpy
+tree = bpy.data.materials["skin"].node_tree
+todo = [n for n in tree.nodes if n.type == 'OUTPUT_MATERIAL' and n.is_active_output]
+seen = set()
+while todo:
+    node = todo.pop()
+    if node in seen:
+        continue
+    seen.add(node)
+    todo.extend(link.from_node for s in node.inputs for link in s.links)
+normal, = [n for n in seen if n.type == "NORMAL_MAP"]
+assert normal.space == "TANGENT"
+image = normal.inputs['Color'].links[0].from_node.image
+assert image.packed_file and image.colorspace_settings.name == 'Non-Color'
+""", encoding="utf8")
+    subprocess.run([blender, "--background", str(output), "--python-exit-code", "1", "--python", str(check)],
+                   check=True, timeout=180)
+
+
 def test_legacy_silver_surface_requires_matching_local_material_and_texture(tmp_path, monkeypatch):
     import hashlib
     from polylode.core import paths

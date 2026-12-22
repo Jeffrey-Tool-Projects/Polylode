@@ -26,7 +26,7 @@ def write_bundle(model: Path, target: Path) -> Path:
     for index, material in enumerate(document.get("materials", [])):
         material.setdefault("extras", {})["polylode_material_index"] = index
     for data in materials:
-        for key in ("baseTexture", "ramp", "surface", "shadowLut", "eyeBase", "eyeMatcap", "eyeSpecular", "eyeAdd",
+        for key in ("baseTexture", "ramp", "surface", "tangentNormal", "shadowLut", "eyeBase", "eyeMatcap", "eyeSpecular", "eyeAdd",
                     "eyeMultiply", "eyeEmission"):
             if key not in data:
                 continue
